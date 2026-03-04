@@ -30,8 +30,8 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
         onClick={onClick}
       >
         <CardHeader className="space-y-3 pb-3">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-semibold text-lg leading-tight line-clamp-3 break-words">
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <h3 className="font-semibold text-lg leading-tight line-clamp-2 break-words overflow-hidden">
               {submission.title}
             </h3>
           </div>
