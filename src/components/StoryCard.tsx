@@ -44,14 +44,15 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
       <div className="h-full flex flex-col p-4 overflow-hidden">
         <div className="flex-shrink-0 mb-2">
           <h3 
-            className="font-semibold text-base leading-tight text-card-foreground mb-2"
+            className="font-semibold text-base leading-tight mb-2"
             style={{
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
-              lineHeight: '1.3'
+              lineHeight: '1.3',
+              color: 'oklch(0.25 0.01 280)'
             }}
           >
             {truncateTitle(submission.title)}
@@ -59,12 +60,12 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
           
           <div className="flex flex-wrap gap-1.5 mb-2 overflow-hidden" style={{ maxHeight: '24px' }}>
             {submission.industry && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 flex-shrink-0">
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 flex-shrink-0 text-foreground">
                 {submission.industry}
               </Badge>
             )}
             {submission.scenario && (
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 flex-shrink-0">
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 flex-shrink-0 text-foreground">
                 {submission.scenario}
               </Badge>
             )}
@@ -74,27 +75,28 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
             <Badge 
               className={cn(
                 "text-[10px] font-medium px-2 py-0.5 flex-shrink-0 rounded-full",
-                teamColors.badge,
-                teamColors.badgeText
+                teamColors.badge
               )}
+              style={{ color: 'oklch(1 0 0)' }}
             >
               {submission.owningTeam}
             </Badge>
-            <Badge variant="outline" className="text-[10px] px-2 py-0.5 flex-shrink-0 rounded-full border-2">
+            <Badge variant="outline" className="text-[10px] px-2 py-0.5 flex-shrink-0 rounded-full border-2 text-foreground">
               {submission.maturityStage}
             </Badge>
           </div>
         </div>
 
         <p 
-          className="text-sm text-muted-foreground leading-snug flex-shrink-0 mb-2"
+          className="text-sm leading-snug flex-shrink-0 mb-2"
           style={{
             display: '-webkit-box',
             WebkitLineClamp: 3,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
-            lineHeight: '1.4'
+            lineHeight: '1.4',
+            color: 'oklch(0.45 0.01 280)'
           }}
         >
           {truncateSummary(generated.pitch30sec)}
@@ -105,21 +107,22 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
             {generated.tags.slice(0, 4).map((tag, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md bg-accent/10 text-accent-foreground border border-accent/20"
+                className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md bg-accent/10 border border-accent/20"
+                style={{ color: 'oklch(0.35 0.01 280)' }}
               >
                 <Tag size={10} weight="fill" />
                 {tag}
               </span>
             ))}
             {generated.tags.length > 4 && (
-              <span className="inline-flex items-center text-[10px] px-2 py-1 rounded-md bg-muted text-muted-foreground">
+              <span className="inline-flex items-center text-[10px] px-2 py-1 rounded-md bg-muted" style={{ color: 'oklch(0.45 0.01 280)' }}>
                 +{generated.tags.length - 4} more
               </span>
             )}
           </div>
         )}
 
-        <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-2 border-t border-border mt-auto flex-shrink-0">
+        <div className="flex items-center justify-between text-[10px] pt-2 border-t border-border mt-auto flex-shrink-0" style={{ color: 'oklch(0.50 0.02 280)' }}>
           <span>{formatDate(createdAt)}</span>
           <div className="flex items-center gap-1">
             <Eye size={12} />
