@@ -57,8 +57,10 @@ export async function seedStoryIfNeeded() {
     story => story.submission.title?.includes('freight costs at a chemical manufacturing')
   )
   
-  if (!hasFreightStory) {
-    await spark.kv.set('customer-stories', [FREIGHT_COST_STORY, ...existingStories])
+  const hasOnlyFreightStory = existingStories.length === 1 && hasFreightStory
+  
+  if (!hasOnlyFreightStory) {
+    await spark.kv.set('customer-stories', [FREIGHT_COST_STORY])
     return true
   }
   
