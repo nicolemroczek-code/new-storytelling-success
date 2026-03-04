@@ -1,0 +1,19 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M16 2L18.472 9.528L26 12L18.472 14.472L16 22L13.528 14.472L6 12L13.528 9.528L16 2Z" fill="url(#gradient1)"/>
+  <path d="M8 20L9.236 23.764L13 25L9.236 26.236L8 30L6.764 26.236L3 25L6.764 23.764L8 20Z" fill="url(#gradient2)"/>
+  <path d="M24 20L25.236 23.764L29 25L25.236 26.236L24 30L22.764 26.236L19 25L22.764 23.764L24 20Z" fill="url(#gradient3)"/>
+  <defs>
+    <linearGradient id="gradient1" x1="16" y1="2" x2="16" y2="22" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9B4DFF"/>
+      <stop offset="1" stop-color="#6B4DFF"/>
+    </linearGradient>
+    <linearGradient id="gradient2" x1="8" y1="20" x2="8" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7B61FF"/>
+      <stop offset="1" stop-color="#5B4DFF"/>
+    </linearGradient>
+    <linearGradient id="gradient3" x1="24" y1="20" x2="24" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7B61FF"/>
+      <stop offset="1" stop-color="#5B4DFF"/>
+    </linearGradient>
+  </defs>
+</svg>

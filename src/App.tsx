@@ -15,6 +15,7 @@ import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import copilotLogo from '@/assets/images/copilot-logo.svg'
 
 type SortType = 'newest' | 'mostViewed'
 
@@ -124,9 +125,16 @@ function App() {
 
       <div className="container mx-auto px-4 md:px-6 py-8 max-w-7xl">
         <header className="mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold mb-3 tracking-tight">
-            Customer Story Pitch Bank
-          </h1>
+          <div className="flex items-center gap-4 mb-3">
+            <img 
+              src={copilotLogo} 
+              alt="Microsoft Copilot logo" 
+              className="w-12 h-12 md:w-14 md:h-14"
+            />
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
+              Copilot Growth Customer Story Bank
+            </h1>
+          </div>
           <p className="text-lg text-muted-foreground">
             Capture customer anecdotes and generate reusable pitch stories for the team
           </p>
