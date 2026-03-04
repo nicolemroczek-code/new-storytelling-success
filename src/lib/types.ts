@@ -34,6 +34,8 @@ export interface GeneratedContent {
   pitch30sec: string
   pitch2min: string
   tags: string[]
+  audioPitchText?: string
+  audioPitchUrl?: string
 }
 
 export interface Story {

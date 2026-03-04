@@ -7,6 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
+import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
 import { Copy, Check, Tag, Eye, Chats, Microphone } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -87,6 +88,13 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
           <div className="space-y-6">
+            {generated.audioPitchText && (
+              <>
+                <AudioPitchPlayer pitchText={generated.audioPitchText} />
+                <Separator />
+              </>
+            )}
+
             {submission.capturedViaVoice && submission.voiceNote && (
               <>
                 <div className="bg-accent/10 border border-accent/20 p-4 rounded-lg space-y-3">

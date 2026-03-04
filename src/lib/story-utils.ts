@@ -21,15 +21,18 @@ Generate a JSON object with the following structure:
 {
   "pitch30sec": "A concise 2-3 sentence pitch (max 250 characters) suitable for elevator conversations or quick updates",
   "pitch2min": "A comprehensive 3-4 paragraph narrative (max 800 characters) suitable for presentations or detailed discussions. Include context, the story, impact, and implications.",
+  "audioPitchText": "A natural, conversational 30-60 second spoken pitch that sounds like a trusted advisor explaining this story to a customer. Structure it loosely as: 1) One-sentence context about who the customer is, 2) The problem they faced, 3) How Copilot or agents helped, 4) What changed as a result, 5) A natural closing like 'This is the kind of scenario we see often'. Use plain English, be conversational and confident but human, avoid buzzwords and exaggerated claims, no precise ROI numbers. This should sound like someone talking, not reading a script.",
   "tags": ["tag1", "tag2", "tag3", "tag4", "tag5", "tag6", "tag7"]
 }
 
 STRICT CONSISTENCY GUIDELINES:
 - 30-second pitch must be 2-3 sentences, maximum 250 characters
 - 2-minute pitch must be 3-4 paragraphs, maximum 800 characters
+- Audio pitch text must be 30-60 seconds when spoken aloud, conversational and natural
 - All content must be concise and direct - no fluff or filler words
 - Use qualitative outcomes or ranges only - no exact ROI promises
 - Do not reference any data beyond what is provided
+- For audio pitch: sound like a human advisor, not a marketing script
 
 TAGGING GUIDELINES:
 - Generate 7-10 relevant tags total
