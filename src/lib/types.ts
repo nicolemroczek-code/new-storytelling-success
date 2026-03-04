@@ -10,6 +10,9 @@ export interface StorySubmission {
   proofPoint?: string
   safeToShare: boolean
   transcript?: string
+  audioFile?: File
+  audioFileName?: string
+  audioDataUrl?: string
 }
 
 export interface GeneratedContent {
@@ -36,40 +39,3 @@ export interface SensitivityWarning {
   message: string
   count: number
 }
-
-export const INDUSTRIES = [
-  'Technology',
-  'Financial Services',
-  'Healthcare',
-  'Retail',
-  'Manufacturing',
-  'Education',
-  'Government',
-  'Media & Entertainment',
-  'Other'
-]
-
-export const SCENARIOS = [
-  'Code Completion',
-  'Code Review',
-  'Testing & Debugging',
-  'Documentation',
-  'Learning New Codebase',
-  'Refactoring',
-  'Security Analysis',
-  'API Integration',
-  'Other'
-]
-
-export const PERSONAS = [
-  'Software Engineer',
-  'Senior/Lead Engineer',
-  'Engineering Manager',
-  'Product Manager',
-  'Designer',
-  'Data Scientist',
-  'DevOps Engineer',
-  'QA/Test Engineer',
-  'Technical Writer',
-  'Other'
-]

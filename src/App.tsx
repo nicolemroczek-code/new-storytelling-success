@@ -2,14 +2,13 @@ import { useState, useMemo } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
 import { TagReviewDialog } from '@/components/TagReviewDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
-import { Story, StorySubmission, GeneratedContent, INDUSTRIES, SCENARIOS, PERSONAS } from '@/lib/types'
+import { Story, StorySubmission, GeneratedContent } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
 import { toast } from 'sonner'
@@ -89,9 +88,9 @@ function App() {
         story.generated.headline.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.generated.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
 
-      const matchesIndustry = !filterIndustry || story.submission.industry === filterIndustry
-      const matchesScenario = !filterScenario || story.submission.scenario === filterScenario
-      const matchesPersona = !filterPersona || story.submission.persona === filterPersona
+      const matchesIndustry = !filterIndustry || story.submission.industry?.toLowerCase().includes(filterIndustry.toLowerCase())
+      const matchesScenario = !filterScenario || story.submission.scenario?.toLowerCase().includes(filterScenario.toLowerCase())
+      const matchesPersona = !filterPersona || story.submission.persona?.toLowerCase().includes(filterPersona.toLowerCase())
 
       return matchesSearch && matchesIndustry && matchesScenario && matchesPersona
     })
@@ -158,41 +157,26 @@ function App() {
           </div>
           
           <div className="flex flex-wrap gap-3 flex-1">
-            <Select value={filterIndustry} onValueChange={setFilterIndustry}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="All Industries" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value=" ">All Industries</SelectItem>
-                {INDUSTRIES.map(industry => (
-                  <SelectItem key={industry} value={industry}>{industry}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              placeholder="Industry..."
+              value={filterIndustry}
+              onChange={(e) => setFilterIndustry(e.target.value)}
+              className="w-[160px]"
+            />
 
-            <Select value={filterScenario} onValueChange={setFilterScenario}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="All Scenarios" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value=" ">All Scenarios</SelectItem>
-                {SCENARIOS.map(scenario => (
-                  <SelectItem key={scenario} value={scenario}>{scenario}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              placeholder="Scenario..."
+              value={filterScenario}
+              onChange={(e) => setFilterScenario(e.target.value)}
+              className="w-[160px]"
+            />
 
-            <Select value={filterPersona} onValueChange={setFilterPersona}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="All Personas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value=" ">All Personas</SelectItem>
-                {PERSONAS.map(persona => (
-                  <SelectItem key={persona} value={persona}>{persona}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              placeholder="Persona..."
+              value={filterPersona}
+              onChange={(e) => setFilterPersona(e.target.value)}
+              className="w-[160px]"
+            />
 
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
@@ -232,11 +216,11 @@ function App() {
                 </div>
                 <h3 className="text-2xl font-semibold">No stories yet</h3>
                 <p className="text-muted-foreground">
-                  Get started by submitting your first customer story. The AI will generate a polished pitch that your team can use.
+                  Add the first Copilot customer anecdote.
                 </p>
                 <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2 mt-4">
                   <Plus weight="bold" />
-                  Submit Your First Story
+                  Add Story
                 </Button>
               </div>
             ) : (

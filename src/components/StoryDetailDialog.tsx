@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
-import { Copy, Check, Tag, Eye } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Microphone, Info } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -196,6 +197,38 @@ export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDial
                 ))}
               </div>
             </div>
+
+            {submission.audioDataUrl && (
+              <>
+                <Separator />
+                <div>
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-3 flex items-center gap-2">
+                    <Microphone weight="fill" />
+                    Voice Note
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="bg-muted p-4 rounded-lg">
+                      <div className="flex items-center gap-3 mb-3">
+                        <Microphone size={20} className="text-accent" weight="fill" />
+                        <span className="text-sm font-medium">{submission.audioFileName}</span>
+                      </div>
+                      <audio controls className="w-full">
+                        <source src={submission.audioDataUrl} />
+                        Your browser does not support the audio element.
+                      </audio>
+                    </div>
+                    {!submission.transcript && (
+                      <Alert className="border-muted-foreground/20">
+                        <Info className="h-4 w-4" />
+                        <AlertDescription className="text-xs">
+                          Transcript pending – audio file attached but no transcript was provided.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
 
             <Separator />
 

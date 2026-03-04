@@ -1,16 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Sparkle, Warning, ShieldCheck } from '@phosphor-icons/react'
-import { StorySubmission, INDUSTRIES, SCENARIOS, PERSONAS } from '@/lib/types'
+import { Sparkle, Warning, ShieldCheck, Microphone, Trash, UploadSimple } from '@phosphor-icons/react'
+import { StorySubmission } from '@/lib/types'
 import { checkSensitivity } from '@/lib/story-utils'
 import { toast } from 'sonner'
 
@@ -22,6 +21,7 @@ interface StoryFormDialogProps {
 
 export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [formData, setFormData] = useState<StorySubmission>({
     title: '',
     customer: '',
@@ -33,7 +33,10 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
     outcome: '',
     proofPoint: '',
     transcript: '',
-    safeToShare: false
+    safeToShare: false,
+    audioFile: undefined,
+    audioFileName: '',
+    audioDataUrl: ''
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -53,7 +56,10 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
         outcome: '',
         proofPoint: '',
         transcript: '',
-        safeToShare: false
+        safeToShare: false,
+        audioFile: undefined,
+        audioFileName: '',
+        audioDataUrl: ''
       })
       setErrors({})
     }
@@ -79,6 +85,41 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
     return Object.keys(newErrors).length === 0
   }
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('audio/')) {
+      toast.error('Please upload an audio file')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      setFormData(prev => ({
+        ...prev,
+        audioFile: file,
+        audioFileName: file.name,
+        audioDataUrl: reader.result as string
+      }))
+      toast.success('Audio file attached')
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleRemoveAudio = () => {
+    setFormData(prev => ({
+      ...prev,
+      audioFile: undefined,
+      audioFileName: '',
+      audioDataUrl: ''
+    }))
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+    toast.success('Audio file removed')
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -101,7 +142,10 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
         outcome: '',
         proofPoint: '',
         transcript: '',
-        safeToShare: false
+        safeToShare: false,
+        audioFile: undefined,
+        audioFileName: '',
+        audioDataUrl: ''
       })
       setErrors({})
       onOpenChange(false)
@@ -169,16 +213,12 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                   <Label htmlFor="industry" className="text-sm font-medium">
                     Industry <span className="text-muted-foreground">(optional)</span>
                   </Label>
-                  <Select value={formData.industry} onValueChange={(val) => updateField('industry', val)}>
-                    <SelectTrigger id="industry">
-                      <SelectValue placeholder="Select industry" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {INDUSTRIES.map(industry => (
-                        <SelectItem key={industry} value={industry}>{industry}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="industry"
+                    value={formData.industry}
+                    onChange={(e) => updateField('industry', e.target.value)}
+                    placeholder="e.g., Healthcare, Finance, Retail"
+                  />
                 </div>
               </div>
 
@@ -187,32 +227,24 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                   <Label htmlFor="scenario" className="text-sm font-medium">
                     Scenario/Use Case <span className="text-muted-foreground">(optional)</span>
                   </Label>
-                  <Select value={formData.scenario} onValueChange={(val) => updateField('scenario', val)}>
-                    <SelectTrigger id="scenario">
-                      <SelectValue placeholder="Select scenario" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SCENARIOS.map(scenario => (
-                        <SelectItem key={scenario} value={scenario}>{scenario}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="scenario"
+                    value={formData.scenario}
+                    onChange={(e) => updateField('scenario', e.target.value)}
+                    placeholder="e.g., Code completion, Testing"
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="persona" className="text-sm font-medium">
                     Role/Persona <span className="text-muted-foreground">(optional)</span>
                   </Label>
-                  <Select value={formData.persona} onValueChange={(val) => updateField('persona', val)}>
-                    <SelectTrigger id="persona">
-                      <SelectValue placeholder="Select persona" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PERSONAS.map(persona => (
-                        <SelectItem key={persona} value={persona}>{persona}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="persona"
+                    value={formData.persona}
+                    onChange={(e) => updateField('persona', e.target.value)}
+                    placeholder="e.g., Software Engineer, Product Manager"
+                  />
                 </div>
               </div>
             </div>
@@ -283,18 +315,82 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                   rows={2}
                 />
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="transcript" className="text-sm font-medium">
-                  Additional Context / Transcript <span className="text-muted-foreground">(optional)</span>
-                </Label>
-                <Textarea
-                  id="transcript"
-                  value={formData.transcript}
-                  onChange={(e) => updateField('transcript', e.target.value)}
-                  placeholder="Paste conversation transcript or additional notes here..."
-                  rows={4}
-                />
+            <Separator />
+
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Microphone className="text-accent" size={20} weight="fill" />
+                  <h3 className="text-sm font-semibold">Voice Note (Optional)</h3>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Attach an audio recording and/or paste a transcript for additional context
+                </p>
+
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="audioFile" className="text-sm font-medium">
+                      Upload Audio File <span className="text-muted-foreground">(optional)</span>
+                    </Label>
+                    <div className="flex gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        id="audioFile"
+                        accept="audio/*"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="gap-2"
+                        disabled={!!formData.audioFileName}
+                      >
+                        <UploadSimple size={16} />
+                        {formData.audioFileName ? 'Audio Attached' : 'Choose Audio File'}
+                      </Button>
+                      {formData.audioFileName && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleRemoveAudio}
+                          className="text-destructive"
+                        >
+                          <Trash size={16} />
+                        </Button>
+                      )}
+                    </div>
+                    {formData.audioFileName && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Microphone size={14} />
+                        <span className="truncate">{formData.audioFileName}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="transcript" className="text-sm font-medium">
+                      Paste Transcript <span className="text-muted-foreground">(optional)</span>
+                    </Label>
+                    <Textarea
+                      id="transcript"
+                      value={formData.transcript}
+                      onChange={(e) => updateField('transcript', e.target.value)}
+                      placeholder="Paste conversation transcript or additional notes here..."
+                      rows={4}
+                    />
+                    {formData.audioFileName && !formData.transcript && (
+                      <p className="text-xs text-muted-foreground italic">
+                        Note: Audio file attached but no transcript provided. Story will be generated from other fields only. Add a transcript above to include audio content in the story generation.
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 

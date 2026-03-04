@@ -13,11 +13,11 @@ This is a focused data collection and retrieval tool with AI generation. It has 
 ## Essential Features
 
 ### Feature 1: Story Submission Form
-- **Functionality**: Multi-field form that captures customer story details with structured dropdowns and free-text fields
-- **Purpose**: Standardizes story collection so all anecdotes contain the key information needed for pitch generation
+- **Functionality**: Multi-field form that captures customer story details with free-text inputs and optional voice note attachments
+- **Purpose**: Standardizes story collection so all anecdotes contain the key information needed for pitch generation while allowing flexibility for the team's evolving taxonomy
 - **Trigger**: User clicks "Submit New Story" button from library view
-- **Progression**: Click submit button → Form dialog opens → Fill required fields (problem, what they built, outcome, safety checkbox) → Optionally add metadata (title, customer, industry, scenario, persona, proof point, attachments/transcript) → Click "Generate Story" → AI processes submission → Generated story appears in detail view → User can edit or publish
-- **Success criteria**: Form validates required fields, displays clear error states, submits successfully, and triggers AI generation within 5 seconds
+- **Progression**: Click submit button → Form dialog opens → Fill required fields (problem, what they built, outcome, safety checkbox) → Optionally add metadata (title, customer, industry, scenario, persona, proof point) → Optionally upload audio file and/or paste transcript → Click "Generate Story" → AI processes submission (including transcript if provided) → Generated story appears in tag review → User can edit tags → User confirms → Story saved with audio attachment if provided
+- **Success criteria**: Form validates required fields, displays clear error states, submits successfully, accepts audio file uploads, and triggers AI generation within 5 seconds; if audio is provided without transcript, shows "Transcript pending" placeholder
 
 ### Feature 2: AI Story Generation with Smart Tagging
 - **Functionality**: Takes raw form inputs and generates structured pitch content in multiple formats, plus intelligent tag suggestions
@@ -27,27 +27,29 @@ This is a focused data collection and retrieval tool with AI generation. It has 
 - **Success criteria**: Generation completes in <10 seconds, output follows expected structure with consistent length limits, all sections are populated with relevant content, tags include 1-2 value themes (productivity, risk, quality, cost, customer experience), user can modify tags before final save
 
 ### Feature 3: Story Library & Search
-- **Functionality**: Grid of story cards with real-time search and multi-faceted filtering
-- **Purpose**: Enables quick discovery of relevant customer stories for specific use cases, industries, or personas
+- **Functionality**: Grid of story cards with real-time search and free-text filtering
+- **Purpose**: Enables quick discovery of relevant customer stories for specific use cases, industries, or personas using flexible text-based filtering that matches the team's organic language
 - **Trigger**: App loads on default library view, or user navigates back from detail view
-- **Progression**: Library loads → All stories displayed as cards → User types in search bar (filters by title, customer, problem, outcome, tags in real-time) → User selects industry/scenario/persona filter dropdown (narrows results) → User clicks sort toggle (newest/most viewed) → User clicks card → Detail view opens
-- **Success criteria**: Search returns results instantly (<100ms), filters work in combination, empty states show helpful messages, cards display key info (title, industry, scenario, tags, preview text)
+- **Progression**: Library loads → All stories displayed as cards → User types in search bar (filters by title, customer, problem, outcome, tags in real-time) → User types in industry/scenario/persona filter boxes (narrows results with case-insensitive partial matching) → User clicks sort toggle (newest/most viewed) → User clicks card → Detail view opens
+- **Success criteria**: Search returns results instantly (<100ms), filters work in combination with partial text matching, empty states show helpful messages, cards display key info (title, industry, scenario, tags, preview text)
 
 ### Feature 4: Story Detail View & Copy Actions
-- **Functionality**: Full story display with one-click copy buttons for different pitch lengths
-- **Purpose**: Makes it trivial to grab the exact pitch format needed for any situation
+- **Functionality**: Full story display with one-click copy buttons for different pitch lengths and audio playback when available
+- **Purpose**: Makes it trivial to grab the exact pitch format needed for any situation and review voice note context when provided
 - **Trigger**: User clicks story card from library
-- **Progression**: Card clicked → Detail view opens (dialog or new page) → User reads generated story sections → User clicks "Copy 30-sec pitch" or "Copy 2-min pitch" → Content copied to clipboard → Toast confirmation shown → User can close and return to library
-- **Success criteria**: All generated sections are visible and readable, copy buttons work reliably, toast confirms successful copy, view count increments on each visit
+- **Progression**: Card clicked → Detail view opens (dialog) → User reads generated story sections → If audio attachment exists, user can play voice note → If audio exists without transcript, "Transcript pending" notice shown → User clicks "Copy 30-sec pitch" or "Copy 2-min pitch" → Content copied to clipboard → Toast confirmation shown → User can close and return to library
+- **Success criteria**: All generated sections are visible and readable, audio player works reliably when audio is attached, transcript pending notice displays correctly, copy buttons work reliably, toast confirms successful copy, view count increments on each visit
 
 ## Edge Case Handling
 
-- **Empty Library State**: Show welcome message with prominent "Submit Your First Story" button and example of what a story looks like
+- **Empty Library State**: Show welcome message "No stories yet. Add the first Copilot customer anecdote." with prominent "Add Story" button
 - **Failed AI Generation**: Display error message with option to retry or save as draft; don't lose user's form input
 - **No Search Results**: Show friendly "No stories match your filters" with button to clear all filters
 - **Missing Optional Fields**: Generate story using only provided fields; don't break or show "undefined" in output
 - **Long Text Input**: Truncate preview text in cards with ellipsis; show full content in detail view with proper scrolling
-- **File Upload Limit**: Display file size/type restrictions; show error if limits exceeded
+- **Audio File Upload**: Accept any audio format, store as data URL; show file name and remove option before submission
+- **Audio Without Transcript**: Allow submission; show "Transcript pending" notice in detail view; generate story from other fields only
+- **Transcript Without Audio**: Allow submission; treat transcript as additional context for generation
 - **Unsafe Content Flag**: If "safe to share" checkbox is unchecked, prevent submission with warning message
 - **Sensitivity Detection**: Warn users if text appears to contain passwords, API keys, private URLs, or PII; keep advisory and non-blocking
 - **No Tags Selected**: Allow story submission even if user removes all suggested tags; system will use metadata-based tags as fallback
@@ -93,23 +95,24 @@ Animations should reinforce the feeling of intelligence and responsiveness—the
 ## Component Selection
 
 - **Components**:
-  - Dialog: Story submission form (large, scrollable) and story detail view
+  - Dialog: Story submission form (large, scrollable), tag review, and story detail view
   - Card: Story list items with hover effects and consistent structure
-  - Button: Primary (submit, generate), Secondary (cancel, back), Ghost (copy actions)
-  - Input: Text fields with floating labels and validation states
-  - Textarea: Multi-line fields for problem/solution/outcome
-  - Select: Dropdowns for industry, scenario, persona with search capability
+  - Button: Primary (submit, generate), Secondary (cancel, back), Ghost (copy actions, clear filters)
+  - Input: Text fields for all metadata (title, customer, industry, scenario, persona) with validation states
+  - Textarea: Multi-line fields for problem/solution/outcome and transcript paste
   - Checkbox: Safety confirmation with prominent styling
   - Badge: Tags and category labels with color-coding by type
   - Separator: Visual breaks between form sections and story content sections
   - Scroll-area: Story detail content and form overflow
-  - Sonner (toast): Copy confirmations and error notifications
+  - Sonner (toast): Copy confirmations, audio upload feedback, and error notifications
+  - Audio: Native HTML5 audio player with controls for voice note playback
 
 - **Customizations**:
-  - Custom file upload component with drag-and-drop zone, file list, and remove actions
-  - Custom transcript paste area with character count and expand/collapse
+  - Custom audio file upload with file input, preview, and remove action
+  - Custom transcript paste area with character count and clear advisory text when audio is attached without transcript
   - Custom story card layout with tag clouds and truncated previews
   - Custom copy button with clipboard icon that animates on click
+  - "Transcript pending" alert component for stories with audio but no transcript
 
 - **States**:
   - Buttons: Distinct hover (scale 1.02, shadow), active (scale 0.98), disabled (opacity 0.5, cursor not-allowed), loading (spinner)
@@ -123,12 +126,14 @@ Animations should reinforce the feeling of intelligence and responsiveness—the
   - Funnel (filters)
   - Copy (pitch copy actions)
   - Check (success confirmations, safety checkbox)
-  - Upload (file attachment)
+  - UploadSimple (audio file upload)
+  - Microphone (voice note indicators and section headers)
   - Tag (story tags)
   - Clock (newest sort)
   - Eye (most viewed sort)
-  - PaperClip (attachments)
   - Sparkle (AI generation indicator)
+  - Trash (remove audio file)
+  - Info (transcript pending notices)
 
 - **Spacing**:
   - Container padding: p-6 (24px) on desktop, p-4 (16px) on mobile
@@ -159,16 +164,18 @@ Animations should reinforce the feeling of intelligence and responsiveness—the
   submission: {
     title?: string
     customer?: string
-    industry?: string
-    scenario?: string
-    persona?: string
+    industry?: string (free-text input)
+    scenario?: string (free-text input)
+    persona?: string (free-text input)
     problem: string (required)
     whatTheyBuilt: string (required)
     outcome: string (required)
     proofPoint?: string
     safeToShare: boolean (required)
-    attachments?: Array<{name: string, url: string}>
     transcript?: string
+    audioFile?: File
+    audioFileName?: string
+    audioDataUrl?: string
   }
   
   // Generated content
@@ -185,22 +192,24 @@ Animations should reinforce the feeling of intelligence and responsiveness—the
 ```
 
 ### Dropdown Options
-- **Industries**: Technology, Financial Services, Healthcare, Retail, Manufacturing, Education, Government, Media & Entertainment, Other
-- **Scenarios**: Code Completion, Code Review, Testing & Debugging, Documentation, Learning New Codebase, Refactoring, Security Analysis, API Integration, Other
-- **Personas**: Software Engineer, Senior/Lead Engineer, Engineering Manager, Product Manager, Designer, Data Scientist, DevOps Engineer, QA/Test Engineer, Technical Writer, Other
+**Note**: Industry, Scenario, and Persona fields now use free-text inputs rather than fixed dropdowns to accommodate the Copilot Growth team's evolving taxonomy and organic language usage.
 
 ## User Stories
 
 **As a team member submitting a story**, I want to:
 - Quickly enter raw details from a customer conversation without worrying about formatting
-- Have the system generate professional pitch versions automatically
+- Use my own language for industry, scenario, and persona without being constrained by predefined categories
+- Optionally attach audio recordings from customer calls or conversations
+- Optionally paste transcripts to provide additional context for AI generation
+- Have the system generate professional pitch versions automatically (using transcript if provided)
 - Know that my submission is safe to share internally before it's published
-- Optionally attach supporting materials or paste transcripts for context
+- See and review AI-suggested tags before final submission
 
 **As a team member searching for stories**, I want to:
-- Find relevant customer examples for my specific use case or industry
-- Filter by multiple criteria simultaneously (industry + scenario + persona)
+- Find relevant customer examples for my specific use case or industry using free-text search
+- Filter by multiple criteria simultaneously using flexible text-based filters (industry + scenario + persona)
 - See the most recent stories or the most popular ones
+- Play audio recordings when available to hear the customer's voice and context
 - Copy ready-to-use pitches in different lengths (30-sec for quick convos, 2-min for meetings)
 
 **As the team**, we want to:
