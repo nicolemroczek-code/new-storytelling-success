@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Story } from '@/lib/types'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Story, VoiceStyle } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
 import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
@@ -22,6 +23,7 @@ interface StoryDetailDialogProps {
 export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDialogProps) {
   const [copied30, setCopied30] = useState(false)
   const [copied2min, setCopied2min] = useState(false)
+  const [selectedVoice, setSelectedVoice] = useState<VoiceStyle>('Confident Executive')
 
   if (!story) return null
 
@@ -77,8 +79,33 @@ export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDial
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
           <div className="space-y-6">
-            <div>
-              <AudioPitchPlayer story={story} variant="detail" />
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium text-muted-foreground">
+                  Pitch voice (demo)
+                </label>
+              </div>
+              <Select value={selectedVoice} onValueChange={(value) => setSelectedVoice(value as VoiceStyle)}>
+                <SelectTrigger className="w-full max-w-xs">
+                  <SelectValue placeholder="Select a voice style" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Confident Executive">Confident Executive</SelectItem>
+                  <SelectItem value="Conversational & Warm">Conversational & Warm</SelectItem>
+                  <SelectItem value="Analytical & Calm">Analytical & Calm</SelectItem>
+                  <SelectItem value="Energetic & Persuasive">Energetic & Persuasive</SelectItem>
+                </SelectContent>
+              </Select>
+              <AudioPitchPlayer 
+                story={{
+                  ...story,
+                  submission: {
+                    ...story.submission,
+                    voiceStyle: selectedVoice
+                  }
+                }} 
+                variant="detail" 
+              />
             </div>
             <Separator />
 
