@@ -31,6 +31,12 @@ export interface Story {
   generated: GeneratedContent
 }
 
+export interface SensitivityWarning {
+  type: 'password' | 'api-key' | 'private-url' | 'email' | 'ssn' | 'token'
+  message: string
+  count: number
+}
+
 export const INDUSTRIES = [
   'Technology',
   'Financial Services',

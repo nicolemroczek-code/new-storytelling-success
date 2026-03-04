@@ -19,12 +19,12 @@ This is a focused data collection and retrieval tool with AI generation. It has 
 - **Progression**: Click submit button → Form dialog opens → Fill required fields (problem, what they built, outcome, safety checkbox) → Optionally add metadata (title, customer, industry, scenario, persona, proof point, attachments/transcript) → Click "Generate Story" → AI processes submission → Generated story appears in detail view → User can edit or publish
 - **Success criteria**: Form validates required fields, displays clear error states, submits successfully, and triggers AI generation within 5 seconds
 
-### Feature 2: AI Story Generation
-- **Functionality**: Takes raw form inputs and generates structured pitch content in multiple formats
-- **Purpose**: Removes the burden of crafting polished pitches from raw notes; ensures consistency across team communications
+### Feature 2: AI Story Generation with Smart Tagging
+- **Functionality**: Takes raw form inputs and generates structured pitch content in multiple formats, plus intelligent tag suggestions
+- **Purpose**: Removes the burden of crafting polished pitches from raw notes; ensures consistency across team communications; provides smart categorization
 - **Trigger**: User submits completed story form
-- **Progression**: Form submitted → Loading state shown → LLM called with structured prompt containing all form fields → Response parsed into sections (headline, The What, The So What, What's Next bullets, 30-sec pitch, 2-min pitch, tags) → Story object created with original + generated content → Story saved to KV store → Detail view displays generated story
-- **Success criteria**: Generation completes in <10 seconds, output follows expected structure, all sections are populated with relevant content, tags are contextually appropriate
+- **Progression**: Form submitted → Sensitivity check runs (warns if potential secrets detected) → Loading state shown → LLM called with structured prompt containing all form fields → Response parsed into sections (headline, The What, The So What, What's Next bullets, 30-sec pitch, 2-min pitch, suggested tags) → Tag review screen shown → User can accept, edit, add, or remove tags → User confirms → Story object created with original + generated content + final tags → Story saved to KV store → Detail view displays generated story
+- **Success criteria**: Generation completes in <10 seconds, output follows expected structure with consistent length limits, all sections are populated with relevant content, tags include 1-2 value themes (productivity, risk, quality, cost, customer experience), user can modify tags before final save
 
 ### Feature 3: Story Library & Search
 - **Functionality**: Grid of story cards with real-time search and multi-faceted filtering
@@ -49,6 +49,8 @@ This is a focused data collection and retrieval tool with AI generation. It has 
 - **Long Text Input**: Truncate preview text in cards with ellipsis; show full content in detail view with proper scrolling
 - **File Upload Limit**: Display file size/type restrictions; show error if limits exceeded
 - **Unsafe Content Flag**: If "safe to share" checkbox is unchecked, prevent submission with warning message
+- **Sensitivity Detection**: Warn users if text appears to contain passwords, API keys, private URLs, or PII; keep advisory and non-blocking
+- **No Tags Selected**: Allow story submission even if user removes all suggested tags; system will use metadata-based tags as fallback
 
 ## Design Direction
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,8 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Sparkle } from '@phosphor-icons/react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Sparkle, Warning, ShieldCheck } from '@phosphor-icons/react'
 import { StorySubmission, INDUSTRIES, SCENARIOS, PERSONAS } from '@/lib/types'
+import { checkSensitivity } from '@/lib/story-utils'
 import { toast } from 'sonner'
 
 interface StoryFormDialogProps {
@@ -35,6 +37,27 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const sensitivityWarnings = checkSensitivity(formData)
+  
+  useEffect(() => {
+    if (!open) {
+      setFormData({
+        title: '',
+        customer: '',
+        industry: '',
+        scenario: '',
+        persona: '',
+        problem: '',
+        whatTheyBuilt: '',
+        outcome: '',
+        proofPoint: '',
+        transcript: '',
+        safeToShare: false
+      })
+      setErrors({})
+    }
+  }, [open])
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {}
@@ -278,6 +301,40 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
             <Separator />
 
             <div className="space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="text-primary" size={20} weight="fill" />
+                  <h3 className="text-sm font-semibold">Sensitivity Check</h3>
+                </div>
+                
+                {sensitivityWarnings.length > 0 ? (
+                  <Alert variant="destructive">
+                    <Warning className="h-4 w-4" />
+                    <AlertTitle>Potential sensitive content detected</AlertTitle>
+                    <AlertDescription className="space-y-2 mt-2">
+                      <p>Please review and remove any confidential information before submitting:</p>
+                      <ul className="list-disc list-inside space-y-1 text-sm">
+                        {sensitivityWarnings.map((warning, idx) => (
+                          <li key={idx}>
+                            {warning.message} ({warning.count} {warning.count === 1 ? 'match' : 'matches'})
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-xs mt-2">
+                        This is an advisory check. You can still proceed if you've verified the content is safe to share internally.
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <Alert className="border-primary/20 bg-primary/5">
+                    <ShieldCheck className="h-4 w-4 text-primary" />
+                    <AlertDescription>
+                      <strong className="text-primary">No obvious sensitive patterns detected.</strong> Please still manually verify that customer names, private URLs, and confidential details have been removed or anonymized.
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+
               <div className="flex items-start gap-3">
                 <Checkbox
                   id="safeToShare"

@@ -6,17 +6,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
+import { TagReviewDialog } from '@/components/TagReviewDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
-import { Story, StorySubmission, INDUSTRIES, SCENARIOS, PERSONAS } from '@/lib/types'
+import { Story, StorySubmission, GeneratedContent, INDUSTRIES, SCENARIOS, PERSONAS } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 
 type SortType = 'newest' | 'mostViewed'
 
 function App() {
   const [stories, setStories] = useKV<Story[]>('customer-stories', [])
   const [formOpen, setFormOpen] = useState(false)
+  const [tagReviewOpen, setTagReviewOpen] = useState(false)
+  const [pendingSubmission, setPendingSubmission] = useState<StorySubmission | null>(null)
+  const [pendingGenerated, setPendingGenerated] = useState<GeneratedContent | null>(null)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   
@@ -29,16 +34,37 @@ function App() {
   const handleSubmitStory = async (submission: StorySubmission) => {
     const generated = await generateStoryContent(submission)
     
+    setPendingSubmission(submission)
+    setPendingGenerated(generated)
+    setFormOpen(false)
+    setTagReviewOpen(true)
+  }
+
+  const handleConfirmTags = (finalTags: string[]) => {
+    if (!pendingSubmission || !pendingGenerated) return
+
     const newStory: Story = {
       id: generateStoryId(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       viewCount: 0,
-      submission,
-      generated
+      submission: pendingSubmission,
+      generated: {
+        ...pendingGenerated,
+        tags: finalTags
+      }
     }
 
     setStories((current) => [newStory, ...(current || [])])
+    setTagReviewOpen(false)
+    setPendingSubmission(null)
+    setPendingGenerated(null)
+    toast.success('Story created successfully!')
+  }
+
+  const handleBackToForm = () => {
+    setTagReviewOpen(false)
+    setFormOpen(true)
   }
 
   const handleViewStory = (story: Story) => {
@@ -250,6 +276,13 @@ function App() {
         open={formOpen}
         onOpenChange={setFormOpen}
         onSubmit={handleSubmitStory}
+      />
+
+      <TagReviewDialog
+        open={tagReviewOpen}
+        suggestedTags={pendingGenerated?.tags || []}
+        onConfirm={handleConfirmTags}
+        onBack={handleBackToForm}
       />
 
       <StoryDetailDialog
