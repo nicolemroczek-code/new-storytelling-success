@@ -8,6 +8,7 @@ import { StoryFormDialog } from '@/components/StoryFormDialog'
 import { TagReviewDialog } from '@/components/TagReviewDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
+import { InteractiveDemoDialog } from '@/components/InteractiveDemoDialog'
 import { Story, StorySubmission, GeneratedContent } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
@@ -25,6 +26,7 @@ function App() {
   const [pendingGenerated, setPendingGenerated] = useState<GeneratedContent | null>(null)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
   
   const [searchQuery, setSearchQuery] = useState('')
   const [filterIndustry, setFilterIndustry] = useState<string>('')
@@ -87,6 +89,11 @@ function App() {
         s.id === story.id ? { ...s, viewCount: s.viewCount + 1 } : s
       )
     )
+  }
+
+  const handleStartDemo = () => {
+    setDetailOpen(false)
+    setDemoOpen(true)
   }
 
   const filteredAndSortedStories = useMemo(() => {
@@ -285,6 +292,13 @@ function App() {
         story={selectedStory}
         open={detailOpen}
         onOpenChange={setDetailOpen}
+        onStartDemo={handleStartDemo}
+      />
+
+      <InteractiveDemoDialog
+        story={selectedStory}
+        open={demoOpen}
+        onOpenChange={setDemoOpen}
       />
     </div>
   )

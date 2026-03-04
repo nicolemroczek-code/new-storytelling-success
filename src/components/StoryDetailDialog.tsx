@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
-import { Copy, Check, Tag, Eye, Microphone, Info } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Microphone, Info, Chats } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -15,9 +15,10 @@ interface StoryDetailDialogProps {
   story: Story | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onStartDemo?: () => void
 }
 
-export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDialogProps) {
+export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: StoryDetailDialogProps) {
   const [copied30, setCopied30] = useState(false)
   const [copied2min, setCopied2min] = useState(false)
 
@@ -48,7 +49,7 @@ export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDial
           <DialogTitle className="text-2xl leading-tight pr-8">
             {submission.title || generated.headline}
           </DialogTitle>
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-2 pt-2">
             {submission.industry && (
               <Badge variant="secondary">{submission.industry}</Badge>
             )}
@@ -63,6 +64,16 @@ export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDial
               {viewCount} views
             </Badge>
           </div>
+          {onStartDemo && (
+            <Button
+              onClick={onStartDemo}
+              variant="default"
+              className="gap-2 mt-4"
+            >
+              <Chats weight="fill" />
+              Start Interactive Demo
+            </Button>
+          )}
         </DialogHeader>
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
