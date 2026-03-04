@@ -4,15 +4,24 @@ import { generateStoryContent } from './story-utils'
 export async function addNetworkRailStory() {
   const existingStories = await window.spark.kv.get<Story[]>('customer-stories') || []
   
+  const alreadyExists = existingStories.some(story => 
+    story.submission.customer === 'Network Rail' && 
+    story.submission.title === 'Data-Driven Adoption Fuels Confident Copilot Expansion'
+  )
+  
+  if (alreadyExists) {
+    return null
+  }
+  
   const networkRailSubmission = {
     title: 'Data-Driven Adoption Fuels Confident Copilot Expansion',
     customer: 'Network Rail',
     industry: 'Transportation / Rail Infrastructure',
     scenario: 'Analytics-driven Copilot adoption and expansion strategy',
-    businessProblem: 'Heavy reliance on survey-based and qualitative data to demonstrate Copilot value. Low survey response rates reduced leadership confidence. Leaders needed clearer proof of impact before approving expansion.',
-    currentApproach: 'Relying primarily on surveys and qualitative feedback to assess Copilot value and usage. Low response rates and lack of quantitative data made it difficult to demonstrate ROI to leadership.',
-    copilotSolution: 'Built an AI-in-One analytics approach covering Copilot, agents, and Copilot Chat. Enabled role-level adoption insights to support targeted upskilling. Co-delivered executive insights ahead of expansion decisions. Embedded Copilot analytics into training and enablement strategy.',
-    impact: 'Copilot Chat MAU increased by approximately 75% within 4 months. AI literacy uplift delivered for around 40k employees. Copilot Chat standardized enterprise-wide. $3M Unified renewal secured (October 2025).',
+    businessProblem: 'Network Rail relied heavily on survey-based and qualitative data to demonstrate Copilot value. Low response rates reduced leadership confidence, and leaders needed clearer proof of impact before approving expansion.',
+    currentApproach: 'Microsoft partnered with Network Rail to embed telemetry-based Copilot and agent analytics into their adoption strategy. Role-level insights supported targeted upskilling, executive reporting, and leadership decision-making.',
+    copilotSolution: 'Microsoft partnered with Network Rail to embed telemetry-based Copilot and agent analytics into their adoption strategy. Role-level insights supported targeted upskilling, executive reporting, and leadership decision-making.',
+    impact: 'Copilot Chat monthly active usage increased by approximately 75% in four months. AI literacy was uplifted for around 40,000 employees. Copilot Chat was standardized enterprise-wide, and a $3M Unified renewal was secured in October 2025.',
     maturityStage: 'Live' as const,
     owningTeam: 'Business Value Advisory' as const,
     sanitized: true
