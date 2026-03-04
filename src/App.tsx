@@ -6,13 +6,14 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
 import { VoiceNoteDialog } from '@/components/VoiceNoteDialog'
+import { VoiceButton } from '@/components/VoiceButton'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
 import { InteractiveDemoDialog } from '@/components/InteractiveDemoDialog'
 import { Story, StorySubmission } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
-import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info, Microphone } from '@phosphor-icons/react'
+import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
 type SortType = 'newest' | 'mostViewed'
@@ -142,10 +143,7 @@ function App() {
             />
           </div>
           <div className="flex gap-3">
-            <Button onClick={() => setVoiceNoteOpen(true)} size="lg" variant="outline" className="gap-2">
-              <Microphone weight="fill" />
-              Add Story by Voice
-            </Button>
+            <VoiceButton onClick={() => setVoiceNoteOpen(true)} />
             <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2">
               <Plus weight="bold" />
               Submit New Story
