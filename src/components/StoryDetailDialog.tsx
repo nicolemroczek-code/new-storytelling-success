@@ -8,7 +8,7 @@ import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
 import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
-import { Copy, Check, Tag, Eye, Chats, Microphone } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Microphone } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -17,10 +17,9 @@ interface StoryDetailDialogProps {
   story: Story | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onStartDemo?: () => void
 }
 
-export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: StoryDetailDialogProps) {
+export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDialogProps) {
   const [copied30, setCopied30] = useState(false)
   const [copied2min, setCopied2min] = useState(false)
 
@@ -74,16 +73,6 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
               {viewCount} views
             </Badge>
           </div>
-          {onStartDemo && (
-            <Button
-              onClick={onStartDemo}
-              variant="default"
-              className="gap-2 mt-4"
-            >
-              <Chats weight="fill" />
-              Start Interactive Demo
-            </Button>
-          )}
         </DialogHeader>
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
