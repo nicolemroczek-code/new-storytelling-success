@@ -6,9 +6,11 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
+import { getTeamColors } from '@/lib/team-colors'
 import { Copy, Check, Tag, Eye, Chats, Microphone } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
+import { cn } from '@/lib/utils'
 
 interface StoryDetailDialogProps {
   story: Story | null
@@ -24,6 +26,7 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
   if (!story) return null
 
   const { submission, generated, viewCount, createdAt } = story
+  const teamColors = getTeamColors(submission.owningTeam)
 
   const copyToClipboard = async (text: string, type: '30sec' | '2min') => {
     try {
@@ -55,7 +58,15 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
             {submission.scenario && (
               <Badge variant="outline">{submission.scenario}</Badge>
             )}
-            <Badge variant="default">{submission.owningTeam}</Badge>
+            <Badge 
+              className={cn(
+                "font-medium",
+                teamColors.badge,
+                teamColors.badgeText
+              )}
+            >
+              {submission.owningTeam}
+            </Badge>
             <Badge variant="outline">{submission.maturityStage}</Badge>
             <Badge variant="outline" className="ml-auto">
               <Eye size={14} className="mr-1" />

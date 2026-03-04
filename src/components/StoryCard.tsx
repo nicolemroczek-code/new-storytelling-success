@@ -2,8 +2,10 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Story } from '@/lib/types'
 import { truncateText, formatDate } from '@/lib/story-utils'
+import { getTeamColors } from '@/lib/team-colors'
 import { Eye, Tag } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
+import { cn } from '@/lib/utils'
 
 interface StoryCardProps {
   story: Story
@@ -12,6 +14,7 @@ interface StoryCardProps {
 
 export function StoryCard({ story, onClick }: StoryCardProps) {
   const { submission, generated, viewCount, createdAt } = story
+  const teamColors = getTeamColors(submission.owningTeam)
 
   return (
     <motion.div
@@ -19,7 +22,11 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
       transition={{ duration: 0.2 }}
     >
       <Card
-        className="cursor-pointer h-full hover:border-accent hover:shadow-lg transition-all"
+        className={cn(
+          "cursor-pointer h-full hover:shadow-lg transition-all border-l-[6px]",
+          teamColors.border,
+          teamColors.hover
+        )}
         onClick={onClick}
       >
         <CardHeader className="space-y-3 pb-3">
@@ -40,7 +47,13 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
                 {submission.scenario}
               </Badge>
             )}
-            <Badge variant="default" className="text-xs">
+            <Badge 
+              className={cn(
+                "text-xs font-medium",
+                teamColors.badge,
+                teamColors.badgeText
+              )}
+            >
               {submission.owningTeam}
             </Badge>
             <Badge variant="outline" className="text-xs">
