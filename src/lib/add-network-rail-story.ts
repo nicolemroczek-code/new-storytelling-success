@@ -23,7 +23,7 @@ export async function addNetworkRailStory() {
     copilotSolution: 'Microsoft partnered with Network Rail to embed telemetry-based Copilot and agent analytics into their adoption strategy. Role-level insights supported targeted upskilling, executive reporting, and leadership decision-making.',
     impact: 'Copilot Chat monthly active usage increased by approximately 75% in four months. AI literacy was uplifted for around 40,000 employees. Copilot Chat was standardized enterprise-wide, and a $3M Unified renewal was secured in October 2025.',
     maturityStage: 'Live' as const,
-    owningTeam: 'Business Value Advisory' as const,
+    owningTeam: 'Copilot Analytics' as const,
     sanitized: true
   }
 

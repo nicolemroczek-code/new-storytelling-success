@@ -37,8 +37,29 @@ function App() {
     if (!isSeeded) {
       seedStoryIfNeeded().then(async () => {
         await addNetworkRailStory()
-        const stories = await window.spark.kv.get<Story[]>('customer-stories')
-        setStories(stories || [])
+        
+        const stories = await window.spark.kv.get<Story[]>('customer-stories') || []
+        
+        const updatedStories = stories.map(story => {
+          if (
+            story.submission.customer === 'Network Rail' && 
+            story.submission.title === 'Data-Driven Adoption Fuels Confident Copilot Expansion' &&
+            story.submission.owningTeam === 'Business Value Advisory'
+          ) {
+            return {
+              ...story,
+              submission: {
+                ...story.submission,
+                owningTeam: 'Copilot Analytics' as const
+              },
+              updatedAt: Date.now()
+            }
+          }
+          return story
+        })
+        
+        await window.spark.kv.set('customer-stories', updatedStories)
+        setStories(updatedStories)
         setIsSeeded(true)
       })
     }
