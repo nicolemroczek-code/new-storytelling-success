@@ -34,10 +34,9 @@ function App() {
 
   useEffect(() => {
     if (!isSeeded) {
-      seedStoryIfNeeded().then((wasSeeded) => {
-        if (wasSeeded) {
-          setStories((current) => current || [])
-        }
+      seedStoryIfNeeded().then(async () => {
+        const stories = await spark.kv.get<Story[]>('customer-stories')
+        setStories(stories || [])
         setIsSeeded(true)
       })
     }

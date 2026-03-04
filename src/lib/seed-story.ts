@@ -46,23 +46,6 @@ export const FREIGHT_COST_STORY: Story = {
 }
 
 export async function seedStoryIfNeeded() {
-  const existingStories = await spark.kv.get<Story[]>('customer-stories')
-  
-  if (!existingStories || existingStories.length === 0) {
-    await spark.kv.set('customer-stories', [FREIGHT_COST_STORY])
-    return true
-  }
-  
-  const hasFreightStory = existingStories.some(
-    story => story.submission.title?.includes('freight costs at a chemical manufacturing')
-  )
-  
-  const hasOnlyFreightStory = existingStories.length === 1 && hasFreightStory
-  
-  if (!hasOnlyFreightStory) {
-    await spark.kv.set('customer-stories', [FREIGHT_COST_STORY])
-    return true
-  }
-  
-  return false
+  await spark.kv.set('customer-stories', [FREIGHT_COST_STORY])
+  return true
 }
