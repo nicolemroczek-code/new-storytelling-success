@@ -20,7 +20,7 @@ export function VoiceButton({ onClick, isRecording = false }: VoiceButtonProps) 
       whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
-      <div className="relative overflow-hidden rounded-full px-6 py-3 bg-gradient-to-br from-[oklch(0.70_0.19_330)] to-[oklch(0.60_0.22_340)] text-white font-medium shadow-lg hover:shadow-xl transition-shadow duration-300">
+      <div className="relative overflow-hidden rounded-md h-10 px-6 bg-gradient-to-br from-[oklch(0.70_0.19_330)] to-[oklch(0.60_0.22_340)] text-white font-medium shadow-lg hover:shadow-xl transition-shadow duration-300">
         <AnimatePresence mode="wait">
           {!isRecording ? (
             <motion.div
@@ -29,7 +29,7 @@ export function VoiceButton({ onClick, isRecording = false }: VoiceButtonProps) 
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="flex items-center gap-3"
+              className="flex items-center gap-3 h-full"
             >
               <div className="relative flex items-center justify-center">
                 <motion.div
@@ -66,7 +66,7 @@ export function VoiceButton({ onClick, isRecording = false }: VoiceButtonProps) 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-3"
+              className="flex items-center gap-3 h-full"
             >
               <motion.div
                 animate={{
@@ -88,7 +88,7 @@ export function VoiceButton({ onClick, isRecording = false }: VoiceButtonProps) 
         </AnimatePresence>
 
         <motion.div
-          className="absolute inset-0 rounded-full"
+          className="absolute inset-0 rounded-md"
           style={{
             background: 'radial-gradient(circle at center, rgba(255,255,255,0.15) 0%, transparent 70%)',
           }}
@@ -105,7 +105,7 @@ export function VoiceButton({ onClick, isRecording = false }: VoiceButtonProps) 
       </div>
 
       <motion.div
-        className="absolute -inset-1 rounded-full bg-gradient-to-br from-[oklch(0.70_0.19_330)] to-[oklch(0.60_0.22_340)] opacity-0 group-hover:opacity-30 blur-xl transition-opacity duration-500"
+        className="absolute -inset-1 rounded-md bg-gradient-to-br from-[oklch(0.70_0.19_330)] to-[oklch(0.60_0.22_340)] opacity-0 group-hover:opacity-30 blur-xl transition-opacity duration-500"
         animate={isHovered ? {
           scale: [1, 1.1, 1],
         } : {}}
