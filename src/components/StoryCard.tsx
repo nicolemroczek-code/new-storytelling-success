@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
+import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
 import { Eye, Tag } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -124,9 +125,12 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
 
         <div className="flex items-center justify-between text-[10px] pt-2 border-t border-border mt-auto flex-shrink-0" style={{ color: 'oklch(0.50 0.02 280)' }}>
           <span>{formatDate(createdAt)}</span>
-          <div className="flex items-center gap-1">
-            <Eye size={12} />
-            <span>{viewCount}</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <Eye size={12} />
+              <span>{viewCount}</span>
+            </div>
+            <AudioPitchPlayer story={story} variant="card" />
           </div>
         </div>
       </div>

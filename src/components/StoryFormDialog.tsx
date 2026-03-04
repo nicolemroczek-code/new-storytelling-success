@@ -33,6 +33,7 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
     impact: '',
     maturityStage: 'POC',
     owningTeam: 'Business Value Advisory',
+    voiceStyle: 'Confident Executive',
     sanitized: false
   })
 
@@ -107,6 +108,7 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
         impact: '',
         maturityStage: 'POC',
         owningTeam: 'Business Value Advisory',
+        voiceStyle: 'Confident Executive',
         sanitized: false
       })
       setErrors({})
@@ -247,6 +249,29 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="voiceStyle" className="text-sm font-semibold text-foreground">
+                  Pitch Voice Style (Demo)
+                </Label>
+                <p className="text-xs text-muted-foreground -mt-1">
+                  Choose a voice style for the audio pitch
+                </p>
+                <Select
+                  value={formData.voiceStyle || 'Confident Executive'}
+                  onValueChange={(value) => updateField('voiceStyle', value)}
+                >
+                  <SelectTrigger id="voiceStyle" className="h-11 text-base">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Confident Executive">Confident Executive</SelectItem>
+                    <SelectItem value="Conversational & Warm">Conversational & Warm</SelectItem>
+                    <SelectItem value="Analytical & Calm">Analytical & Calm</SelectItem>
+                    <SelectItem value="Energetic & Persuasive">Energetic & Persuasive</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </section>
 

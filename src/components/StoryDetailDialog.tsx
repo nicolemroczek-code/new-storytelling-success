@@ -77,12 +77,10 @@ export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDial
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
           <div className="space-y-6">
-            {generated.audioPitchText && (
-              <>
-                <AudioPitchPlayer pitchText={generated.audioPitchText} />
-                <Separator />
-              </>
-            )}
+            <div>
+              <AudioPitchPlayer story={story} variant="detail" />
+            </div>
+            <Separator />
 
             {submission.capturedViaVoice && submission.voiceNote && (
               <>

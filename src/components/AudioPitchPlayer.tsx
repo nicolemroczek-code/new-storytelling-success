@@ -1,242 +1,285 @@
 import { useState, useRef, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Play, Pause, ArrowCounterClockwise, Headphones } from '@phosphor-icons/react'
+import { Play, Pause, ArrowCounterClockwise, Waveform } from '@phosphor-icons/react'
+import { Story, VoiceStyle } from '@/lib/types'
 import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
 
 interface AudioPitchPlayerProps {
-  pitchText: string
-  className?: string
-  variant?: 'card' | 'inline'
+  story: Story
+  variant?: 'card' | 'detail'
 }
 
-export function AudioPitchPlayer({ pitchText, className, variant = 'card' }: AudioPitchPlayerProps) {
+function generatePitchScript(story: Story): string {
+  const { submission, generated } = story
+  
+  const customerName = submission.customer || 'this customer'
+  const industry = submission.industry ? `in the ${submission.industry} industry` : ''
+  
+  return `${customerName} ${industry} was facing a critical challenge. ${submission.businessProblem}. 
+
+Their current approach ${submission.currentApproach}. 
+
+By implementing ${submission.copilotSolution}, they achieved significant results. ${submission.impact}. 
+
+This is exactly the kind of transformation we're seeing across enterprises who embrace AI-powered solutions.`
+}
+
+function getVoiceDescription(voiceStyle: VoiceStyle): { rate: number, pitch: number, label: string } {
+  switch (voiceStyle) {
+    case 'Confident Executive':
+      return { rate: 0.95, pitch: 0.9, label: 'Confident Executive' }
+    case 'Conversational & Warm':
+      return { rate: 1.0, pitch: 1.1, label: 'Conversational & Warm' }
+    case 'Analytical & Calm':
+      return { rate: 0.85, pitch: 0.95, label: 'Analytical & Calm' }
+    case 'Energetic & Persuasive':
+      return { rate: 1.1, pitch: 1.15, label: 'Energetic & Persuasive' }
+    default:
+      return { rate: 1.0, pitch: 1.0, label: 'Confident Executive' }
+  }
+}
+
+export function AudioPitchPlayer({ story, variant = 'card' }: AudioPitchPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false)
-  const [showText, setShowText] = useState(false)
-  const [isReady, setIsReady] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [duration, setDuration] = useState(0)
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
+  const progressIntervalRef = useRef<number | null>(null)
+
+  const voiceStyle = story.submission.voiceStyle || 'Confident Executive'
+  const voiceConfig = getVoiceDescription(voiceStyle)
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      setIsReady(true)
-      
-      const loadVoices = () => {
-        window.speechSynthesis.getVoices()
-      }
-      
-      loadVoices()
-      if (window.speechSynthesis.onvoiceschanged !== undefined) {
-        window.speechSynthesis.onvoiceschanged = loadVoices
-      }
-    }
-
     return () => {
-      if (window.speechSynthesis) {
+      if (utteranceRef.current) {
         window.speechSynthesis.cancel()
+      }
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current)
       }
     }
   }, [])
 
-  const createUtterance = () => {
-    const utterance = new SpeechSynthesisUtterance(pitchText)
-    utterance.rate = 0.95
-    utterance.pitch = 1.0
+  const handlePlay = async () => {
+    if (isPlaying) {
+      window.speechSynthesis.pause()
+      setIsPlaying(false)
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current)
+      }
+      return
+    }
+
+    if (window.speechSynthesis.paused && utteranceRef.current) {
+      window.speechSynthesis.resume()
+      setIsPlaying(true)
+      startProgressTracking()
+      return
+    }
+
+    setIsLoading(true)
+    const pitchScript = generatePitchScript(story)
+    
+    const utterance = new SpeechSynthesisUtterance(pitchScript)
+    utterance.rate = voiceConfig.rate
+    utterance.pitch = voiceConfig.pitch
     utterance.volume = 1.0
     
-    const voices = window.speechSynthesis.getVoices()
-    const preferredVoice = voices.find(voice => 
-      voice.lang.startsWith('en') && 
-      !voice.name.includes('Google') &&
-      (voice.name.includes('Natural') || voice.name.includes('Premium') || voice.name.includes('Enhanced') || voice.name.includes('Samantha') || voice.name.includes('Alex'))
-    ) || voices.find(voice => voice.lang.startsWith('en-US')) || voices.find(voice => voice.lang.startsWith('en'))
-    
-    if (preferredVoice) {
-      utterance.voice = preferredVoice
+    const estimatedDuration = (pitchScript.length / 15) * (1 / voiceConfig.rate)
+    setDuration(estimatedDuration)
+
+    utterance.onstart = () => {
+      setIsLoading(false)
+      setIsPlaying(true)
+      startProgressTracking()
     }
 
     utterance.onend = () => {
       setIsPlaying(false)
+      setProgress(0)
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current)
+      }
     }
 
-    utterance.onerror = (error) => {
-      console.error('Speech synthesis error:', error)
+    utterance.onerror = () => {
+      setIsLoading(false)
       setIsPlaying(false)
+      setProgress(0)
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current)
+      }
     }
 
-    return utterance
-  }
-
-  const togglePlay = () => {
-    if (!isReady) return
-
-    if (isPlaying) {
-      window.speechSynthesis.cancel()
-      setIsPlaying(false)
-    } else {
-      const utterance = createUtterance()
-      utteranceRef.current = utterance
-      window.speechSynthesis.speak(utterance)
-      setIsPlaying(true)
-    }
-  }
-
-  const restart = () => {
-    if (!isReady) return
-    
-    window.speechSynthesis.cancel()
-    const utterance = createUtterance()
     utteranceRef.current = utterance
     window.speechSynthesis.speak(utterance)
-    setIsPlaying(true)
   }
 
-  if (!isReady) {
-    return null
+  const startProgressTracking = () => {
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current)
+    }
+    
+    const startTime = Date.now()
+    progressIntervalRef.current = window.setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000
+      const percentage = Math.min((elapsed / duration) * 100, 100)
+      setProgress(percentage)
+    }, 100)
   }
 
-  if (variant === 'inline') {
+  const handleRestart = () => {
+    window.speechSynthesis.cancel()
+    setIsPlaying(false)
+    setProgress(0)
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current)
+    }
+    setTimeout(() => handlePlay(), 100)
+  }
+
+  if (variant === 'card') {
     return (
-      <div className={cn("flex items-center gap-2", className)}>
+      <div className="flex items-center gap-2">
         <Button
+          onClick={(e) => {
+            e.stopPropagation()
+            handlePlay()
+          }}
           variant="outline"
           size="sm"
-          onClick={togglePlay}
-          className="gap-2"
+          disabled={isLoading}
+          className="gap-2 text-xs h-8"
         >
-          <Headphones weight="fill" />
-          {isPlaying ? (
+          {isLoading ? (
             <>
-              <Pause weight="fill" size={16} />
-              Listening...
+              <Waveform className="animate-pulse" size={14} />
+              Loading...
+            </>
+          ) : isPlaying ? (
+            <>
+              <Pause size={14} weight="fill" />
+              Pause
             </>
           ) : (
             <>
-              <Play weight="fill" size={16} />
-              Listen to 60-second client pitch
+              <Play size={14} weight="fill" />
+              Listen
             </>
           )}
         </Button>
-        {isPlaying && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={restart}
-          >
-            <ArrowCounterClockwise size={16} />
-          </Button>
-        )}
+        <AnimatePresence>
+          {isPlaying && (
+            <motion.div
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              className="flex items-center gap-1"
+            >
+              <div className="flex gap-0.5">
+                {[0, 1, 2].map((i) => (
+                  <motion.div
+                    key={i}
+                    className="w-0.5 bg-accent rounded-full"
+                    animate={{
+                      height: ['4px', '12px', '4px'],
+                    }}
+                    transition={{
+                      duration: 0.6,
+                      repeat: Infinity,
+                      delay: i * 0.15,
+                    }}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     )
   }
 
   return (
-    <Card className={cn("p-4 space-y-3 bg-gradient-to-br from-accent/5 to-accent/10 border-accent/20", className)}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className={cn(
-            "w-10 h-10 rounded-full flex items-center justify-center transition-all",
-            isPlaying ? "bg-accent text-accent-foreground animate-pulse" : "bg-accent/20 text-accent"
-          )}>
-            <Headphones weight="fill" size={20} />
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold">🎧 Listen to 60‑second client pitch</h4>
-            <p className="text-xs text-muted-foreground">Example conversational pitch – internal use only</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
         <Button
-          onClick={togglePlay}
-          variant={isPlaying ? "secondary" : "default"}
-          size="sm"
+          onClick={handlePlay}
+          variant={isPlaying ? 'secondary' : 'default'}
+          size="lg"
+          disabled={isLoading}
           className="gap-2"
         >
-          <AnimatePresence mode="wait">
-            {isPlaying ? (
-              <motion.div
-                key="pause"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
-              >
-                <Pause weight="fill" />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="play"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
-              >
-                <Play weight="fill" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-          {isPlaying ? 'Pause' : 'Play'}
+          {isLoading ? (
+            <>
+              <Waveform className="animate-pulse" size={20} />
+              Preparing pitch...
+            </>
+          ) : isPlaying ? (
+            <>
+              <Pause size={20} weight="fill" />
+              Pause Pitch
+            </>
+          ) : (
+            <>
+              <Play size={20} weight="fill" />
+              Listen to 60-sec Pitch
+            </>
+          )}
         </Button>
-
-        <Button
-          onClick={restart}
-          variant="outline"
-          size="sm"
-          className="gap-2"
-        >
-          <ArrowCounterClockwise />
-          Restart
-        </Button>
-
-        <Button
-          onClick={() => setShowText(!showText)}
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-        >
-          {showText ? 'Hide' : 'Show'} pitch text
-        </Button>
-      </div>
-
-      <AnimatePresence>
-        {showText && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
+        
+        {(isPlaying || progress > 0) && (
+          <Button
+            onClick={handleRestart}
+            variant="outline"
+            size="lg"
+            className="gap-2"
           >
-            <div className="pt-3 border-t">
-              <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
-                {pitchText}
-              </p>
-            </div>
-          </motion.div>
+            <ArrowCounterClockwise size={20} />
+            Restart
+          </Button>
         )}
-      </AnimatePresence>
+      </div>
 
       {isPlaying && (
-        <div className="flex items-center gap-2">
-          <div className="flex gap-1">
-            {[0, 1, 2, 3].map((i) => (
-              <motion.div
-                key={i}
-                className="w-1 bg-accent rounded-full"
-                animate={{
-                  height: ["8px", "16px", "8px"],
-                }}
-                transition={{
-                  duration: 0.6,
-                  repeat: Infinity,
-                  delay: i * 0.1,
-                }}
-              />
-            ))}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="flex items-center gap-2">
+              <div className="flex gap-0.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <motion.div
+                    key={i}
+                    className="w-1 bg-accent rounded-full"
+                    animate={{
+                      height: ['6px', '18px', '6px'],
+                    }}
+                    transition={{
+                      duration: 0.7,
+                      repeat: Infinity,
+                      delay: i * 0.15,
+                    }}
+                  />
+                ))}
+              </div>
+              Playing with {voiceConfig.label} voice
+            </span>
+            <span className="text-muted-foreground">
+              {Math.round(progress)}%
+            </span>
           </div>
-          <span className="text-xs text-muted-foreground">Playing...</span>
+          <div className="h-2 bg-muted rounded-full overflow-hidden">
+            <motion.div
+              className="h-full bg-accent"
+              initial={{ width: 0 }}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.1 }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground italic">
+            Demo voice – Internal use only
+          </p>
         </div>
       )}
-    </Card>
+    </div>
   )
 }

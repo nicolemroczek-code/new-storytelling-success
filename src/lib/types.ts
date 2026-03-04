@@ -9,6 +9,12 @@ export type OwningTeam =
 
 export type MaturityStage = 'POC' | 'Live' | 'Scaling'
 
+export type VoiceStyle = 
+  | 'Confident Executive'
+  | 'Conversational & Warm'
+  | 'Analytical & Calm'
+  | 'Energetic & Persuasive'
+
 export interface StorySubmission {
   title: string
   customer: string
@@ -21,6 +27,7 @@ export interface StorySubmission {
   maturityStage: MaturityStage
   owningTeam: OwningTeam
   sanitized: boolean
+  voiceStyle?: VoiceStyle
   voiceNote?: {
     audioDataUrl: string
     fileName: string
