@@ -42,7 +42,7 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
       }}
     >
       <div className="h-full flex flex-col p-4 overflow-hidden">
-        <div className="flex-shrink-0 mb-3">
+        <div className="flex-shrink-0 mb-2">
           <h3 
             className="font-semibold text-base leading-tight text-card-foreground mb-2"
             style={{
@@ -57,7 +57,7 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
             {truncateTitle(submission.title)}
           </h3>
           
-          <div className="flex flex-wrap gap-1.5 overflow-hidden" style={{ maxHeight: '60px' }}>
+          <div className="flex flex-wrap gap-1.5 mb-2 overflow-hidden" style={{ maxHeight: '24px' }}>
             {submission.industry && (
               <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 flex-shrink-0">
                 {submission.industry}
@@ -68,23 +68,26 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
                 {submission.scenario}
               </Badge>
             )}
+          </div>
+
+          <div className="flex gap-1.5 mb-2 overflow-hidden" style={{ maxHeight: '22px' }}>
             <Badge 
               className={cn(
-                "text-[10px] font-medium px-1.5 py-0.5 flex-shrink-0",
+                "text-[10px] font-medium px-2 py-0.5 flex-shrink-0 rounded-full",
                 teamColors.badge,
                 teamColors.badgeText
               )}
             >
               {submission.owningTeam}
             </Badge>
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 flex-shrink-0">
+            <Badge variant="outline" className="text-[10px] px-2 py-0.5 flex-shrink-0 rounded-full border-2">
               {submission.maturityStage}
             </Badge>
           </div>
         </div>
 
         <p 
-          className="text-sm text-muted-foreground leading-snug flex-shrink-0 mb-3"
+          className="text-sm text-muted-foreground leading-snug flex-shrink-0 mb-2"
           style={{
             display: '-webkit-box',
             WebkitLineClamp: 3,
@@ -98,21 +101,20 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
         </p>
 
         {generated.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 flex-shrink-0 mb-3 overflow-hidden" style={{ maxHeight: '32px' }}>
+          <div className="flex flex-wrap gap-1.5 flex-shrink-0 mb-2 overflow-hidden" style={{ maxHeight: '28px' }}>
             {generated.tags.slice(0, 4).map((tag, idx) => (
-              <Badge
+              <span
                 key={idx}
-                variant="outline"
-                className="text-[9px] uppercase font-medium px-1.5 py-0.5 flex-shrink-0"
+                className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-md bg-accent/10 text-accent-foreground border border-accent/20"
               >
-                <Tag size={9} className="mr-0.5 flex-shrink-0" weight="fill" />
-                <span className="truncate">{tag}</span>
-              </Badge>
+                <Tag size={10} weight="fill" />
+                {tag}
+              </span>
             ))}
             {generated.tags.length > 4 && (
-              <Badge variant="outline" className="text-[9px] uppercase font-medium px-1.5 py-0.5 flex-shrink-0">
-                +{generated.tags.length - 4}
-              </Badge>
+              <span className="inline-flex items-center text-[10px] px-2 py-1 rounded-md bg-muted text-muted-foreground">
+                +{generated.tags.length - 4} more
+              </span>
             )}
           </div>
         )}
