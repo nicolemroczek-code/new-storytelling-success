@@ -165,7 +165,8 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="customer" className="text-sm font-medium">
-                    Customer/Organization <span className="text-muted-foreground">(sanitized/anonymized)</span>
+                    Customer/Organization{' '}
+                    <span className="text-muted-foreground font-normal">(sanitized/anonymized)</span>
                   </Label>
                   <Input
                     id="customer"
