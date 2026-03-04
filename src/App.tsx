@@ -13,6 +13,7 @@ import { InteractiveDemoDialog } from '@/components/InteractiveDemoDialog'
 import { Story, StorySubmission } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
+import { addNetworkRailStory } from '@/lib/add-network-rail-story'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import copilotLogo from '@/assets/images/copilot-logo.svg'
@@ -37,6 +38,7 @@ function App() {
   useEffect(() => {
     if (!isSeeded) {
       seedStoryIfNeeded().then(async () => {
+        await addNetworkRailStory()
         const stories = await window.spark.kv.get<Story[]>('customer-stories')
         setStories(stories || [])
         setIsSeeded(true)
