@@ -154,7 +154,7 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                   id="title"
                   value={formData.title}
                   onChange={(e) => updateField('title', e.target.value)}
-                  placeholder="e.g., Copilot reducing freight costs at chemical manufacturer"
+                  placeholder="e.g., Copilot reducing freight costs"
                   className={errors.title ? 'border-destructive' : ''}
                 />
                 {errors.title && (
@@ -183,7 +183,7 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                     id="industry"
                     value={formData.industry}
                     onChange={(e) => updateField('industry', e.target.value)}
-                    placeholder="e.g., Chemical Manufacturing, Healthcare"
+                    placeholder="e.g., Chemical Manufacturing"
                   />
                 </div>
               </div>
@@ -196,7 +196,7 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
                   id="scenario"
                   value={formData.scenario}
                   onChange={(e) => updateField('scenario', e.target.value)}
-                  placeholder="e.g., Freight cost reconciliation, Invoice leakage detection"
+                  placeholder="e.g., Invoice leakage detection"
                 />
               </div>
 
