@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,7 @@ import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
 import { Story, StorySubmission, GeneratedContent } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
+import { seedStoryIfNeeded } from '@/lib/seed-story'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
@@ -17,6 +18,7 @@ type SortType = 'newest' | 'mostViewed'
 
 function App() {
   const [stories, setStories] = useKV<Story[]>('customer-stories', [])
+  const [isSeeded, setIsSeeded] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [tagReviewOpen, setTagReviewOpen] = useState(false)
   const [pendingSubmission, setPendingSubmission] = useState<StorySubmission | null>(null)
@@ -29,6 +31,17 @@ function App() {
   const [filterScenario, setFilterScenario] = useState<string>('')
   const [filterPersona, setFilterPersona] = useState<string>('')
   const [sortBy, setSortBy] = useState<SortType>('newest')
+
+  useEffect(() => {
+    if (!isSeeded) {
+      seedStoryIfNeeded().then((wasSeeded) => {
+        if (wasSeeded) {
+          setStories((current) => current || [])
+        }
+        setIsSeeded(true)
+      })
+    }
+  }, [isSeeded, setStories])
 
   const handleSubmitStory = async (submission: StorySubmission) => {
     const generated = await generateStoryContent(submission)
