@@ -5,11 +5,10 @@ import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
-import { TagReviewDialog } from '@/components/TagReviewDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
 import { InteractiveDemoDialog } from '@/components/InteractiveDemoDialog'
-import { Story, StorySubmission, GeneratedContent } from '@/lib/types'
+import { Story, StorySubmission } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
@@ -21,9 +20,6 @@ function App() {
   const [stories, setStories] = useKV<Story[]>('customer-stories', [])
   const [isSeeded, setIsSeeded] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
-  const [tagReviewOpen, setTagReviewOpen] = useState(false)
-  const [pendingSubmission, setPendingSubmission] = useState<StorySubmission | null>(null)
-  const [pendingGenerated, setPendingGenerated] = useState<GeneratedContent | null>(null)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
@@ -37,7 +33,7 @@ function App() {
   useEffect(() => {
     if (!isSeeded) {
       seedStoryIfNeeded().then(async () => {
-        const stories = await spark.kv.get<Story[]>('customer-stories')
+        const stories = await window.spark.kv.get<Story[]>('customer-stories')
         setStories(stories || [])
         setIsSeeded(true)
       })
@@ -47,37 +43,17 @@ function App() {
   const handleSubmitStory = async (submission: StorySubmission) => {
     const generated = await generateStoryContent(submission)
     
-    setPendingSubmission(submission)
-    setPendingGenerated(generated)
-    setFormOpen(false)
-    setTagReviewOpen(true)
-  }
-
-  const handleConfirmTags = (finalTags: string[]) => {
-    if (!pendingSubmission || !pendingGenerated) return
-
     const newStory: Story = {
       id: generateStoryId(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       viewCount: 0,
-      submission: pendingSubmission,
-      generated: {
-        ...pendingGenerated,
-        tags: finalTags
-      }
+      submission,
+      generated
     }
 
     setStories((current) => [newStory, ...(current || [])])
-    setTagReviewOpen(false)
-    setPendingSubmission(null)
-    setPendingGenerated(null)
     toast.success('Story created successfully!')
-  }
-
-  const handleBackToForm = () => {
-    setTagReviewOpen(false)
-    setFormOpen(true)
   }
 
   const handleViewStory = (story: Story) => {
@@ -102,14 +78,14 @@ function App() {
         searchQuery === '' ||
         story.submission.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.submission.customer?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        story.submission.problem.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        story.submission.outcome.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        story.generated.headline.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        story.submission.businessProblem.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        story.submission.impact.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        story.generated.pitch30sec.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.generated.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
 
       const matchesIndustry = !filterIndustry || story.submission.industry?.toLowerCase().includes(filterIndustry.toLowerCase())
       const matchesScenario = !filterScenario || story.submission.scenario?.toLowerCase().includes(filterScenario.toLowerCase())
-      const matchesPersona = !filterPersona || story.submission.persona?.toLowerCase().includes(filterPersona.toLowerCase())
+      const matchesPersona = !filterPersona || story.submission.owningTeam?.toLowerCase().includes(filterPersona.toLowerCase())
 
       return matchesSearch && matchesIndustry && matchesScenario && matchesPersona
     })
@@ -279,13 +255,6 @@ function App() {
         open={formOpen}
         onOpenChange={setFormOpen}
         onSubmit={handleSubmitStory}
-      />
-
-      <TagReviewDialog
-        open={tagReviewOpen}
-        suggestedTags={pendingGenerated?.tags || []}
-        onConfirm={handleConfirmTags}
-        onBack={handleBackToForm}
       />
 
       <StoryDetailDialog

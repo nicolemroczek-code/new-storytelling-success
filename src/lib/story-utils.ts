@@ -79,3 +79,35 @@ export const OWNING_TEAMS: OwningTeam[] = [
 ]
 
 export const MATURITY_STAGES: MaturityStage[] = ['POC', 'Live', 'Scaling']
+
+export function checkSensitivity(formData: StorySubmission): Array<{ message: string; count: number }> {
+  const warnings: Array<{ message: string; count: number }> = []
+  
+  const allText = [
+    formData.title,
+    formData.customer,
+    formData.industry,
+    formData.scenario,
+    formData.businessProblem,
+    formData.currentApproach,
+    formData.copilotSolution,
+    formData.impact
+  ].join(' ')
+
+  const patterns = [
+    { pattern: /password|pwd|passwd|secret|key|token/gi, message: 'Possible password or secret reference' },
+    { pattern: /https?:\/\/[^\s]+/gi, message: 'Private URLs or links' },
+    { pattern: /\b\d{3}-\d{2}-\d{4}\b/g, message: 'Social security number pattern' },
+    { pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, message: 'Email addresses' },
+    { pattern: /\b\d{16}\b|\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, message: 'Credit card number pattern' }
+  ]
+
+  patterns.forEach(({ pattern, message }) => {
+    const matches = allText.match(pattern)
+    if (matches && matches.length > 0) {
+      warnings.push({ message, count: matches.length })
+    }
+  })
+
+  return warnings
+}

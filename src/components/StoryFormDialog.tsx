@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,9 +8,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Sparkle, Warning, ShieldCheck, Microphone, Trash, UploadSimple } from '@phosphor-icons/react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Sparkle, Warning, ShieldCheck } from '@phosphor-icons/react'
 import { StorySubmission } from '@/lib/types'
-import { checkSensitivity } from '@/lib/story-utils'
+import { checkSensitivity, OWNING_TEAMS, MATURITY_STAGES } from '@/lib/story-utils'
 import { toast } from 'sonner'
 
 interface StoryFormDialogProps {
@@ -21,22 +22,18 @@ interface StoryFormDialogProps {
 
 export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [formData, setFormData] = useState<StorySubmission>({
     title: '',
     customer: '',
     industry: '',
     scenario: '',
-    persona: '',
-    problem: '',
-    whatTheyBuilt: '',
-    outcome: '',
-    proofPoint: '',
-    transcript: '',
-    safeToShare: false,
-    audioFile: undefined,
-    audioFileName: '',
-    audioDataUrl: ''
+    businessProblem: '',
+    currentApproach: '',
+    copilotSolution: '',
+    impact: '',
+    maturityStage: 'POC',
+    owningTeam: 'Business Value Advisory',
+    sanitized: false
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -50,16 +47,13 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
         customer: '',
         industry: '',
         scenario: '',
-        persona: '',
-        problem: '',
-        whatTheyBuilt: '',
-        outcome: '',
-        proofPoint: '',
-        transcript: '',
-        safeToShare: false,
-        audioFile: undefined,
-        audioFileName: '',
-        audioDataUrl: ''
+        businessProblem: '',
+        currentApproach: '',
+        copilotSolution: '',
+        impact: '',
+        maturityStage: 'POC',
+        owningTeam: 'Business Value Advisory',
+        sanitized: false
       })
       setErrors({})
     }
@@ -68,56 +62,27 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {}
 
-    if (!formData.problem.trim()) {
-      newErrors.problem = 'Problem/context is required'
+    if (!formData.title.trim()) {
+      newErrors.title = 'Title is required'
     }
-    if (!formData.whatTheyBuilt.trim()) {
-      newErrors.whatTheyBuilt = 'What they built/tried is required'
+    if (!formData.businessProblem.trim()) {
+      newErrors.businessProblem = 'Business problem is required'
     }
-    if (!formData.outcome.trim()) {
-      newErrors.outcome = 'Outcome/impact is required'
+    if (!formData.currentApproach.trim()) {
+      newErrors.currentApproach = 'Current approach is required'
     }
-    if (!formData.safeToShare) {
-      newErrors.safeToShare = 'Please confirm this is safe to share internally'
+    if (!formData.copilotSolution.trim()) {
+      newErrors.copilotSolution = 'Copilot solution is required'
+    }
+    if (!formData.impact.trim()) {
+      newErrors.impact = 'Impact is required'
+    }
+    if (!formData.sanitized) {
+      newErrors.sanitized = 'Please confirm this is sanitized and safe to share internally'
     }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    if (!file.type.startsWith('audio/')) {
-      toast.error('Please upload an audio file')
-      return
-    }
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      setFormData(prev => ({
-        ...prev,
-        audioFile: file,
-        audioFileName: file.name,
-        audioDataUrl: reader.result as string
-      }))
-      toast.success('Audio file attached')
-    }
-    reader.readAsDataURL(file)
-  }
-
-  const handleRemoveAudio = () => {
-    setFormData(prev => ({
-      ...prev,
-      audioFile: undefined,
-      audioFileName: '',
-      audioDataUrl: ''
-    }))
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-    toast.success('Audio file removed')
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -136,16 +101,13 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
         customer: '',
         industry: '',
         scenario: '',
-        persona: '',
-        problem: '',
-        whatTheyBuilt: '',
-        outcome: '',
-        proofPoint: '',
-        transcript: '',
-        safeToShare: false,
-        audioFile: undefined,
-        audioFileName: '',
-        audioDataUrl: ''
+        businessProblem: '',
+        currentApproach: '',
+        copilotSolution: '',
+        impact: '',
+        maturityStage: 'POC',
+        owningTeam: 'Business Value Advisory',
+        sanitized: false
       })
       setErrors({})
       onOpenChange(false)
@@ -177,7 +139,7 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
             Submit New Customer Story
           </DialogTitle>
           <DialogDescription>
-            Share a customer anecdote and we'll generate a reusable pitch story for the team.
+            Share a Copilot Growth customer story and generate pitch content for the team.
           </DialogDescription>
         </DialogHeader>
 
@@ -186,65 +148,99 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="title" className="text-sm font-medium">
-                  Story Title <span className="text-muted-foreground">(optional)</span>
+                  Story Title <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => updateField('title', e.target.value)}
-                  placeholder="e.g., Healthcare startup builds HIPAA-compliant chatbot"
+                  placeholder="e.g., Copilot reducing freight costs at chemical manufacturer"
+                  className={errors.title ? 'border-destructive' : ''}
                 />
+                {errors.title && (
+                  <p className="text-sm text-destructive">{errors.title}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="customer" className="text-sm font-medium">
-                    Customer/Organization <span className="text-muted-foreground">(optional)</span>
+                    Customer/Organization <span className="text-muted-foreground">(sanitized/anonymized)</span>
                   </Label>
                   <Input
                     id="customer"
                     value={formData.customer}
                     onChange={(e) => updateField('customer', e.target.value)}
-                    placeholder="e.g., Acme Corp or Anonymous"
+                    placeholder="e.g., X Chemical Company"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="industry" className="text-sm font-medium">
-                    Industry <span className="text-muted-foreground">(optional)</span>
+                    Industry
                   </Label>
                   <Input
                     id="industry"
                     value={formData.industry}
                     onChange={(e) => updateField('industry', e.target.value)}
-                    placeholder="e.g., Healthcare, Finance, Retail"
+                    placeholder="e.g., Chemical Manufacturing, Healthcare"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="scenario" className="text-sm font-medium">
+                  Scenario / Use Case
+                </Label>
+                <Input
+                  id="scenario"
+                  value={formData.scenario}
+                  onChange={(e) => updateField('scenario', e.target.value)}
+                  placeholder="e.g., Freight cost reconciliation, Invoice leakage detection"
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="scenario" className="text-sm font-medium">
-                    Scenario/Use Case <span className="text-muted-foreground">(optional)</span>
+                  <Label htmlFor="maturityStage" className="text-sm font-medium">
+                    Maturity Stage <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    id="scenario"
-                    value={formData.scenario}
-                    onChange={(e) => updateField('scenario', e.target.value)}
-                    placeholder="e.g., Code completion, Testing"
-                  />
+                  <Select
+                    value={formData.maturityStage}
+                    onValueChange={(value) => updateField('maturityStage', value)}
+                  >
+                    <SelectTrigger id="maturityStage">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MATURITY_STAGES.map((stage) => (
+                        <SelectItem key={stage} value={stage}>
+                          {stage}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="persona" className="text-sm font-medium">
-                    Role/Persona <span className="text-muted-foreground">(optional)</span>
+                  <Label htmlFor="owningTeam" className="text-sm font-medium">
+                    Owning Team <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    id="persona"
-                    value={formData.persona}
-                    onChange={(e) => updateField('persona', e.target.value)}
-                    placeholder="e.g., Software Engineer, Product Manager"
-                  />
+                  <Select
+                    value={formData.owningTeam}
+                    onValueChange={(value) => updateField('owningTeam', value)}
+                  >
+                    <SelectTrigger id="owningTeam">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {OWNING_TEAMS.map((team) => (
+                        <SelectItem key={team} value={team}>
+                          {team}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -253,144 +249,72 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="problem" className="text-sm font-medium">
-                  Problem / Context <span className="text-destructive">*</span>
+                <Label htmlFor="businessProblem" className="text-sm font-medium">
+                  Business Problem <span className="text-destructive">*</span>
                 </Label>
                 <Textarea
-                  id="problem"
-                  value={formData.problem}
-                  onChange={(e) => updateField('problem', e.target.value)}
-                  placeholder="What challenge were they facing? What was the context?"
-                  className={errors.problem ? 'border-destructive' : ''}
+                  id="businessProblem"
+                  value={formData.businessProblem}
+                  onChange={(e) => updateField('businessProblem', e.target.value)}
+                  placeholder="Describe the customer's business problem or challenge..."
+                  className={errors.businessProblem ? 'border-destructive' : ''}
                   rows={3}
                 />
-                {errors.problem && (
-                  <p className="text-sm text-destructive">{errors.problem}</p>
+                {errors.businessProblem && (
+                  <p className="text-sm text-destructive">{errors.businessProblem}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="whatTheyBuilt" className="text-sm font-medium">
-                  What They Built / Tried <span className="text-destructive">*</span>
+                <Label htmlFor="currentApproach" className="text-sm font-medium">
+                  Current Approach <span className="text-destructive">*</span>
                 </Label>
                 <Textarea
-                  id="whatTheyBuilt"
-                  value={formData.whatTheyBuilt}
-                  onChange={(e) => updateField('whatTheyBuilt', e.target.value)}
-                  placeholder="What did they create or attempt? What solution did they implement?"
-                  className={errors.whatTheyBuilt ? 'border-destructive' : ''}
+                  id="currentApproach"
+                  value={formData.currentApproach}
+                  onChange={(e) => updateField('currentApproach', e.target.value)}
+                  placeholder="How are they currently handling this problem? What are the limitations?"
+                  className={errors.currentApproach ? 'border-destructive' : ''}
                   rows={3}
                 />
-                {errors.whatTheyBuilt && (
-                  <p className="text-sm text-destructive">{errors.whatTheyBuilt}</p>
+                {errors.currentApproach && (
+                  <p className="text-sm text-destructive">{errors.currentApproach}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="outcome" className="text-sm font-medium">
-                  Outcome / Impact <span className="text-destructive">*</span>
+                <Label htmlFor="copilotSolution" className="text-sm font-medium">
+                  Copilot / Agent Solution <span className="text-destructive">*</span>
                 </Label>
                 <Textarea
-                  id="outcome"
-                  value={formData.outcome}
-                  onChange={(e) => updateField('outcome', e.target.value)}
-                  placeholder="What was the result? What impact did it have?"
-                  className={errors.outcome ? 'border-destructive' : ''}
+                  id="copilotSolution"
+                  value={formData.copilotSolution}
+                  onChange={(e) => updateField('copilotSolution', e.target.value)}
+                  placeholder="Describe the Copilot or Agent solution implemented..."
+                  className={errors.copilotSolution ? 'border-destructive' : ''}
                   rows={3}
                 />
-                {errors.outcome && (
-                  <p className="text-sm text-destructive">{errors.outcome}</p>
+                {errors.copilotSolution && (
+                  <p className="text-sm text-destructive">{errors.copilotSolution}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="proofPoint" className="text-sm font-medium">
-                  Proof Point <span className="text-muted-foreground">(optional)</span>
+                <Label htmlFor="impact" className="text-sm font-medium">
+                  Impact <span className="text-destructive">*</span>
+                  <span className="text-muted-foreground text-xs ml-2">(ranges and benchmarks only; no exact ROI)</span>
                 </Label>
                 <Textarea
-                  id="proofPoint"
-                  value={formData.proofPoint}
-                  onChange={(e) => updateField('proofPoint', e.target.value)}
-                  placeholder="Quote, metric, or observation that validates the story"
-                  rows={2}
+                  id="impact"
+                  value={formData.impact}
+                  onChange={(e) => updateField('impact', e.target.value)}
+                  placeholder="What impact or outcomes resulted? Use ranges and qualitative descriptions..."
+                  className={errors.impact ? 'border-destructive' : ''}
+                  rows={3}
                 />
-              </div>
-            </div>
-
-            <Separator />
-
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Microphone className="text-accent" size={20} weight="fill" />
-                  <h3 className="text-sm font-semibold">Voice Note (Optional)</h3>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Attach an audio recording and/or paste a transcript for additional context
-                </p>
-
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="audioFile" className="text-sm font-medium">
-                      Upload Audio File <span className="text-muted-foreground">(optional)</span>
-                    </Label>
-                    <div className="flex gap-2">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        id="audioFile"
-                        accept="audio/*"
-                        onChange={handleFileChange}
-                        className="hidden"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="gap-2"
-                        disabled={!!formData.audioFileName}
-                      >
-                        <UploadSimple size={16} />
-                        {formData.audioFileName ? 'Audio Attached' : 'Choose Audio File'}
-                      </Button>
-                      {formData.audioFileName && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={handleRemoveAudio}
-                          className="text-destructive"
-                        >
-                          <Trash size={16} />
-                        </Button>
-                      )}
-                    </div>
-                    {formData.audioFileName && (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Microphone size={14} />
-                        <span className="truncate">{formData.audioFileName}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="transcript" className="text-sm font-medium">
-                      Paste Transcript <span className="text-muted-foreground">(optional)</span>
-                    </Label>
-                    <Textarea
-                      id="transcript"
-                      value={formData.transcript}
-                      onChange={(e) => updateField('transcript', e.target.value)}
-                      placeholder="Paste conversation transcript or additional notes here..."
-                      rows={4}
-                    />
-                    {formData.audioFileName && !formData.transcript && (
-                      <p className="text-xs text-muted-foreground italic">
-                        Note: Audio file attached but no transcript provided. Story will be generated from other fields only. Add a transcript above to include audio content in the story generation.
-                      </p>
-                    )}
-                  </div>
-                </div>
+                {errors.impact && (
+                  <p className="text-sm text-destructive">{errors.impact}</p>
+                )}
               </div>
             </div>
 
@@ -433,20 +357,20 @@ export function StoryFormDialog({ open, onOpenChange, onSubmit }: StoryFormDialo
 
               <div className="flex items-start gap-3">
                 <Checkbox
-                  id="safeToShare"
-                  checked={formData.safeToShare}
-                  onCheckedChange={(checked) => updateField('safeToShare', checked as boolean)}
-                  className={errors.safeToShare ? 'border-destructive' : ''}
+                  id="sanitized"
+                  checked={formData.sanitized}
+                  onCheckedChange={(checked) => updateField('sanitized', checked as boolean)}
+                  className={errors.sanitized ? 'border-destructive' : ''}
                 />
                 <div className="space-y-1">
-                  <Label htmlFor="safeToShare" className="text-sm font-medium cursor-pointer">
+                  <Label htmlFor="sanitized" className="text-sm font-medium cursor-pointer">
                     This story is sanitized and safe to share internally <span className="text-destructive">*</span>
                   </Label>
                   <p className="text-xs text-muted-foreground">
                     Confirm that customer names, sensitive data, and confidential details have been removed or anonymized.
                   </p>
-                  {errors.safeToShare && (
-                    <p className="text-sm text-destructive">{errors.safeToShare}</p>
+                  {errors.sanitized && (
+                    <p className="text-sm text-destructive">{errors.sanitized}</p>
                   )}
                 </div>
               </div>

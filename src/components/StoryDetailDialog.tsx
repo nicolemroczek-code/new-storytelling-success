@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
-import { Copy, Check, Tag, Eye, Microphone, Info, Chats } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Chats } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -47,7 +46,7 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
       <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle className="text-2xl leading-tight pr-8">
-            {submission.title || generated.headline}
+            {submission.title}
           </DialogTitle>
           <div className="flex flex-wrap items-center gap-2 pt-2">
             {submission.industry && (
@@ -56,9 +55,8 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
             {submission.scenario && (
               <Badge variant="outline">{submission.scenario}</Badge>
             )}
-            {submission.persona && (
-              <Badge variant="outline">{submission.persona}</Badge>
-            )}
+            <Badge variant="default">{submission.owningTeam}</Badge>
+            <Badge variant="outline">{submission.maturityStage}</Badge>
             <Badge variant="outline" className="ml-auto">
               <Eye size={14} className="mr-1" />
               {viewCount} views
@@ -80,39 +78,39 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
           <div className="space-y-6">
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-2">
-                Headline
+                Customer
               </h3>
-              <p className="text-lg font-semibold leading-relaxed">{generated.headline}</p>
+              <p className="text-base leading-relaxed">{submission.customer}</p>
             </div>
 
             <Separator />
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-2">
-                The What
+                Business Problem
               </h3>
-              <p className="text-base leading-relaxed">{generated.theWhat}</p>
+              <p className="text-base leading-relaxed">{submission.businessProblem}</p>
             </div>
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-2">
-                The So What
+                Current Approach
               </h3>
-              <p className="text-base leading-relaxed">{generated.theSoWhat}</p>
+              <p className="text-base leading-relaxed">{submission.currentApproach}</p>
             </div>
 
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-3">
-                What's Next
+              <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-2">
+                Copilot / Agent Solution
               </h3>
-              <ul className="space-y-2">
-                {generated.whatsNext.map((item, idx) => (
-                  <li key={idx} className="flex gap-3">
-                    <span className="text-accent font-bold flex-shrink-0">•</span>
-                    <span className="text-base leading-relaxed">{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <p className="text-base leading-relaxed">{submission.copilotSolution}</p>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-2">
+                Impact
+              </h3>
+              <p className="text-base leading-relaxed">{submission.impact}</p>
             </div>
 
             <Separator />
@@ -209,56 +207,18 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
               </div>
             </div>
 
-            {submission.audioDataUrl && (
-              <>
-                <Separator />
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-3 flex items-center gap-2">
-                    <Microphone weight="fill" />
-                    Voice Note
-                  </h3>
-                  <div className="space-y-3">
-                    <div className="bg-muted p-4 rounded-lg">
-                      <div className="flex items-center gap-3 mb-3">
-                        <Microphone size={20} className="text-accent" weight="fill" />
-                        <span className="text-sm font-medium">{submission.audioFileName}</span>
-                      </div>
-                      <audio controls className="w-full">
-                        <source src={submission.audioDataUrl} />
-                        Your browser does not support the audio element.
-                      </audio>
-                    </div>
-                    {!submission.transcript && (
-                      <Alert className="border-muted-foreground/20">
-                        <Info className="h-4 w-4" />
-                        <AlertDescription className="text-xs">
-                          Transcript pending – audio file attached but no transcript was provided.
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
-
             <Separator />
 
-            <div className="space-y-3 text-sm text-muted-foreground">
-              <div className="grid grid-cols-2 gap-4">
-                {submission.customer && (
-                  <div>
-                    <span className="font-medium">Customer:</span> {submission.customer}
-                  </div>
-                )}
-                <div>
-                  <span className="font-medium">Submitted:</span> {formatDate(createdAt)}
-                </div>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <div>
+                <span className="font-medium">Submitted:</span> {formatDate(createdAt)}
               </div>
-              {submission.proofPoint && (
-                <div>
-                  <span className="font-medium">Proof Point:</span> {submission.proofPoint}
-                </div>
-              )}
+              <div>
+                <span className="font-medium">Maturity Stage:</span> {submission.maturityStage}
+              </div>
+              <div>
+                <span className="font-medium">Owning Team:</span> {submission.owningTeam}
+              </div>
             </div>
           </div>
         </ScrollArea>

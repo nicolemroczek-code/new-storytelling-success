@@ -25,7 +25,7 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
         <CardHeader className="space-y-3 pb-3">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-semibold text-lg leading-tight line-clamp-2">
-              {submission.title || generated.headline}
+              {submission.title}
             </h3>
           </div>
           
@@ -40,12 +40,18 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
                 {submission.scenario}
               </Badge>
             )}
+            <Badge variant="default" className="text-xs">
+              {submission.owningTeam}
+            </Badge>
+            <Badge variant="outline" className="text-xs">
+              {submission.maturityStage}
+            </Badge>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground line-clamp-3">
-            {truncateText(generated.theWhat, 150)}
+            {truncateText(generated.pitch30sec, 150)}
           </p>
 
           {generated.tags.length > 0 && (
@@ -62,7 +68,7 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
               ))}
               {generated.tags.length > 4 && (
                 <Badge variant="outline" className="text-[10px] uppercase font-medium">
-                  +{generated.tags.length - 4}
+                  +{generated.tags.length - 4} more
                 </Badge>
               )}
             </div>
@@ -70,10 +76,10 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
 
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
             <span>{formatDate(createdAt)}</span>
-            <span className="flex items-center gap-1">
+            <div className="flex items-center gap-1">
               <Eye size={14} />
-              {viewCount}
-            </span>
+              <span>{viewCount}</span>
+            </div>
           </div>
         </CardContent>
       </Card>
