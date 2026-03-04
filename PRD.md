@@ -1,14 +1,14 @@
-# Customer Story Pitch Bank - Product Requirements Document
+# Copilot Growth Customer Story Bank - Product Requirements Document
 
-An internal tool for the Copilot Growth team to capture customer anecdotes and automatically generate reusable pitch-style stories that can be searched, browsed, and shared across the team.
+An internal single source of truth for the Copilot Growth team to capture, browse, reuse, and demo real customer stories conversationally.
 
 **Experience Qualities**:
-1. **Efficient** - Story submission takes under 2 minutes; finding stories is instant with smart filtering
-2. **Generative** - AI transforms raw anecdotes into polished, ready-to-use pitch formats automatically
-3. **Organized** - Stories are tagged, categorized, and searchable so team members always find relevant examples
+1. **Trustworthy** - Only real customer stories entered by users; no auto-generation or invented data
+2. **Organized** - Stories are structured, team-tagged, and searchable for instant discovery
+3. **Demo-ready** - Every story can be experienced as an interactive conversational demo
 
 **Complexity Level**: Light Application (multiple features with basic state)
-This is a focused data collection and retrieval tool with AI generation. It has form submission, list/detail views, search/filter capabilities, and persistent storage, but doesn't require complex user management or multi-step workflows.
+This is a structured story library with LLM-powered pitch generation and interactive demo capabilities. It has form submission, list/detail views, search/filter capabilities, conversational AI interactions, and persistent storage.
 
 ## Essential Features
 
