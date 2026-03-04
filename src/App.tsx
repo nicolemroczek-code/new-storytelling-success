@@ -28,8 +28,8 @@ function App() {
   
   const [searchQuery, setSearchQuery] = useState('')
   const [filterIndustry, setFilterIndustry] = useState<string>('')
-  const [filterScenario, setFilterScenario] = useState<string>('')
-  const [filterPersona, setFilterPersona] = useState<string>('')
+  const [filterCustomer, setFilterCustomer] = useState<string>('')
+  const [filterOwningTeam, setFilterOwningTeam] = useState<string>('')
   const [sortBy, setSortBy] = useState<SortType>('newest')
 
   useEffect(() => {
@@ -86,10 +86,10 @@ function App() {
         story.generated.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
 
       const matchesIndustry = !filterIndustry || story.submission.industry?.toLowerCase().includes(filterIndustry.toLowerCase())
-      const matchesScenario = !filterScenario || story.submission.scenario?.toLowerCase().includes(filterScenario.toLowerCase())
-      const matchesPersona = !filterPersona || story.submission.owningTeam?.toLowerCase().includes(filterPersona.toLowerCase())
+      const matchesCustomer = !filterCustomer || story.submission.customer?.toLowerCase().includes(filterCustomer.toLowerCase())
+      const matchesOwningTeam = !filterOwningTeam || story.submission.owningTeam === filterOwningTeam
 
-      return matchesSearch && matchesIndustry && matchesScenario && matchesPersona
+      return matchesSearch && matchesIndustry && matchesCustomer && matchesOwningTeam
     })
 
     if (sortBy === 'newest') {
@@ -99,16 +99,16 @@ function App() {
     }
 
     return filtered
-  }, [stories, searchQuery, filterIndustry, filterScenario, filterPersona, sortBy])
+  }, [stories, searchQuery, filterIndustry, filterCustomer, filterOwningTeam, sortBy])
 
   const clearFilters = () => {
     setSearchQuery('')
     setFilterIndustry('')
-    setFilterScenario('')
-    setFilterPersona('')
+    setFilterCustomer('')
+    setFilterOwningTeam('')
   }
 
-  const hasActiveFilters = searchQuery || filterIndustry || filterScenario || filterPersona
+  const hasActiveFilters = searchQuery || filterIndustry || filterCustomer || filterOwningTeam
 
   return (
     <div className="min-h-screen bg-background">
@@ -168,18 +168,26 @@ function App() {
             />
 
             <Input
-              placeholder="Scenario..."
-              value={filterScenario}
-              onChange={(e) => setFilterScenario(e.target.value)}
+              placeholder="Customer..."
+              value={filterCustomer}
+              onChange={(e) => setFilterCustomer(e.target.value)}
               className="w-[160px]"
             />
 
-            <Input
-              placeholder="Persona..."
-              value={filterPersona}
-              onChange={(e) => setFilterPersona(e.target.value)}
-              className="w-[160px]"
-            />
+            <select
+              value={filterOwningTeam}
+              onChange={(e) => setFilterOwningTeam(e.target.value)}
+              className="h-10 w-[200px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <option value="">Team...</option>
+              <option value="Business Value Advisory">Business Value Advisory</option>
+              <option value="Workforce Transformation">Workforce Transformation</option>
+              <option value="Copilot Analytics">Copilot Analytics</option>
+              <option value="Transformation Programs">Transformation Programs</option>
+              <option value="Operations">Operations</option>
+              <option value="Scale Integration">Scale Integration</option>
+              <option value="Voice of Customer">Voice of Customer</option>
+            </select>
 
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
