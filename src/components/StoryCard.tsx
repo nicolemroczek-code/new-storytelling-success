@@ -1,7 +1,6 @@
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Story } from '@/lib/types'
-import { truncateText, formatDate } from '@/lib/story-utils'
+import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
 import { Eye, Tag } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
@@ -20,82 +19,77 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
     <motion.div
       whileHover={{ scale: 1.02, y: -4 }}
       transition={{ duration: 0.2 }}
+      onClick={onClick}
+      className={cn(
+        "cursor-pointer rounded-lg border border-border bg-card shadow-sm hover:shadow-lg transition-all p-6 border-l-[6px]",
+        teamColors.border,
+        teamColors.hover
+      )}
     >
-      <Card
-        className={cn(
-          "cursor-pointer h-full hover:shadow-lg transition-all border-l-[6px]",
-          teamColors.border,
-          teamColors.hover
-        )}
-        onClick={onClick}
-      >
-        <CardHeader className="space-y-3 pb-3">
-          <div className="flex items-start justify-between gap-2 min-w-0 w-full">
-            <h3 className="font-semibold text-lg leading-tight min-w-0 flex-1 break-words overflow-hidden">
-              {truncateText(submission.title, 55)}
-            </h3>
-          </div>
+      <div className="space-y-4">
+        <div className="space-y-3">
+          <h3 className="font-semibold text-lg leading-snug text-card-foreground">
+            {submission.title}
+          </h3>
           
           <div className="flex flex-wrap gap-2">
             {submission.industry && (
-              <Badge variant="secondary" className="text-xs truncate max-w-full">
+              <Badge variant="secondary" className="text-xs">
                 {submission.industry}
               </Badge>
             )}
             {submission.scenario && (
-              <Badge variant="outline" className="text-xs truncate max-w-full">
+              <Badge variant="outline" className="text-xs">
                 {submission.scenario}
               </Badge>
             )}
             <Badge 
               className={cn(
-                "text-xs font-medium truncate max-w-full",
+                "text-xs font-medium",
                 teamColors.badge,
                 teamColors.badgeText
               )}
             >
               {submission.owningTeam}
             </Badge>
-            <Badge variant="outline" className="text-xs truncate max-w-full">
+            <Badge variant="outline" className="text-xs">
               {submission.maturityStage}
             </Badge>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground line-clamp-3 break-words overflow-hidden">
-            {generated.pitch30sec}
-          </p>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          {generated.pitch30sec}
+        </p>
 
-          {generated.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {generated.tags.slice(0, 4).map((tag, idx) => (
-                <Badge
-                  key={idx}
-                  variant="outline"
-                  className="text-[10px] uppercase font-medium truncate max-w-[120px]"
-                >
-                  <Tag size={10} className="mr-1 flex-shrink-0" weight="fill" />
-                  <span className="truncate">{tag}</span>
-                </Badge>
-              ))}
-              {generated.tags.length > 4 && (
-                <Badge variant="outline" className="text-[10px] uppercase font-medium flex-shrink-0">
-                  +{generated.tags.length - 4} more
-                </Badge>
-              )}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
-            <span className="truncate mr-2">{formatDate(createdAt)}</span>
-            <div className="flex items-center gap-1 flex-shrink-0">
-              <Eye size={14} />
-              <span>{viewCount}</span>
-            </div>
+        {generated.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {generated.tags.slice(0, 4).map((tag, idx) => (
+              <Badge
+                key={idx}
+                variant="outline"
+                className="text-[10px] uppercase font-medium"
+              >
+                <Tag size={10} className="mr-1 flex-shrink-0" weight="fill" />
+                <span>{tag}</span>
+              </Badge>
+            ))}
+            {generated.tags.length > 4 && (
+              <Badge variant="outline" className="text-[10px] uppercase font-medium flex-shrink-0">
+                +{generated.tags.length - 4} more
+              </Badge>
+            )}
           </div>
-        </CardContent>
-      </Card>
+        )}
+
+        <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
+          <span>{formatDate(createdAt)}</span>
+          <div className="flex items-center gap-1">
+            <Eye size={14} />
+            <span>{viewCount}</span>
+          </div>
+        </div>
+      </div>
     </motion.div>
   )
 }
