@@ -5,13 +5,14 @@ import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
+import { VoiceNoteDialog } from '@/components/VoiceNoteDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
 import { InteractiveDemoDialog } from '@/components/InteractiveDemoDialog'
 import { Story, StorySubmission } from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
-import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
+import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info, Microphone } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
 type SortType = 'newest' | 'mostViewed'
@@ -20,6 +21,7 @@ function App() {
   const [stories, setStories] = useKV<Story[]>('customer-stories', [])
   const [isSeeded, setIsSeeded] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
+  const [voiceNoteOpen, setVoiceNoteOpen] = useState(false)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
@@ -139,10 +141,16 @@ function App() {
               className="pl-10"
             />
           </div>
-          <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2">
-            <Plus weight="bold" />
-            Submit New Story
-          </Button>
+          <div className="flex gap-3">
+            <Button onClick={() => setVoiceNoteOpen(true)} size="lg" variant="outline" className="gap-2">
+              <Microphone weight="fill" />
+              Add Story by Voice
+            </Button>
+            <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2">
+              <Plus weight="bold" />
+              Submit New Story
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col md:flex-row gap-3 mb-6 items-start md:items-center">
@@ -254,6 +262,12 @@ function App() {
       <StoryFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
+        onSubmit={handleSubmitStory}
+      />
+
+      <VoiceNoteDialog
+        open={voiceNoteOpen}
+        onOpenChange={setVoiceNoteOpen}
         onSubmit={handleSubmitStory}
       />
 

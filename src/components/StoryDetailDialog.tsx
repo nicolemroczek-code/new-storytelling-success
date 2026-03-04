@@ -6,7 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
-import { Copy, Check, Tag, Eye, Chats } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Chats, Microphone } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -76,6 +76,37 @@ export function StoryDetailDialog({ story, open, onOpenChange, onStartDemo }: St
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
           <div className="space-y-6">
+            {submission.capturedViaVoice && submission.voiceNote && (
+              <>
+                <div className="bg-accent/10 border border-accent/20 p-4 rounded-lg space-y-3">
+                  <div className="flex items-center gap-2 text-accent font-semibold">
+                    <Microphone weight="fill" />
+                    <span>Captured via Voice Note – Internal Use Only</span>
+                  </div>
+                  {submission.voiceNote.audioDataUrl && (
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">
+                        {submission.voiceNote.fileName}
+                        {submission.voiceNote.duration && ` (${Math.floor(submission.voiceNote.duration / 60)}:${(submission.voiceNote.duration % 60).toString().padStart(2, '0')})`}
+                      </p>
+                      <audio controls className="w-full" src={submission.voiceNote.audioDataUrl}>
+                        Your browser does not support audio playback.
+                      </audio>
+                    </div>
+                  )}
+                  {submission.voiceNote.transcript && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium">Transcript:</p>
+                      <p className="text-sm text-muted-foreground italic bg-background/50 p-3 rounded border">
+                        {submission.voiceNote.transcript}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <Separator />
+              </>
+            )}
+
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wide text-primary mb-2">
                 Customer

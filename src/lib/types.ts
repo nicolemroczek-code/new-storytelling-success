@@ -21,6 +21,13 @@ export interface StorySubmission {
   maturityStage: MaturityStage
   owningTeam: OwningTeam
   sanitized: boolean
+  voiceNote?: {
+    audioDataUrl: string
+    fileName: string
+    transcript: string
+    duration?: number
+  }
+  capturedViaVoice?: boolean
 }
 
 export interface GeneratedContent {
