@@ -55,6 +55,30 @@ export async function seedStoryIfNeeded() {
         pitch2min: `Walgreens Boots Alliance made a significant investment in Microsoft Copilot, but adoption had stalled. Leadership changes disrupted prioritization, there was no standard way to measure ROI, and teams were exploring AI in fragmented, manual ways. The potential value was there, but they needed a systematic approach to realize it. Microsoft's Business Value Advisory team partnered with Walgreens to transform their approach. They established a centralized intake and prioritization model, created a unified ROI framework that worked across the organization, curated high-impact use cases, and delivered targeted enablement to specific teams. They also built executive dashboards and reporting templates to maintain visibility and momentum. The results speak for themselves. They achieved a 93.2% activation rate—945 of 963 enabled users are actively using Copilot. Weekly Copilot actions are growing at 1.2%, representing 1,254 hours of Copilot-assisted work each week. Most importantly, they're seeing quality-of-life improvements: 22% reduction in after-hours work, 9% fewer meetings, and significant decreases in time spent on email (12%) and chat (16%). Walgreens is now expanding their power user base, targeting underperforming teams for additional enablement, scaling function-specific training, and highlighting champion success stories across the organization.`,
         tags: ['Copilot Adoption', 'ROI Measurement', 'Change Management', 'Enterprise Scale', 'Retail', 'Healthcare', 'Activation Rate', 'Work-Life Balance', 'Executive Dashboard', 'Productivity']
       }
+    },
+    {
+      id: '01JH8M0000000000000003',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      viewCount: 0,
+      submission: {
+        title: 'AI-Powered Work, Proven at Scale',
+        customer: 'American Express',
+        industry: 'Financial Services',
+        scenario: 'Copilot enterprise-wide deployment with governance and analytics',
+        businessProblem: 'Fragmented reporting limited visibility into Copilot usage and ROI. Governance, compliance, and data protection requirements slowed scale. Competitive pressure from ChatGPT Enterprise required clear Copilot differentiation.',
+        currentApproach: 'Initial ~2,000 Copilot licenses deployed, but facing challenges with fragmented reporting, governance barriers, and need to demonstrate clear value differentiation.',
+        copilotSolution: 'Secured an 80,000-seat Copilot agreement. Delivered Super User analysis and executive dashboards. Modeled productivity gains through AI Vision & Value workshops. Addressed governance through compliance alignment. Accelerated readiness with prompt-a-thons and tailored training.',
+        impact: 'Strong adoption from an initial ~2,000 licenses. Positioned as one of the world\'s largest Copilot adopters.',
+        maturityStage: 'Scaling' as const,
+        owningTeam: 'Business Value Advisory' as const,
+        sanitized: true
+      },
+      generated: {
+        pitch30sec: `American Express transformed from 2,000 initial Copilot licenses to securing an 80,000-seat agreement—positioning themselves as one of the world's largest Copilot adopters. They overcame fragmented reporting, governance challenges, and competitive pressure from ChatGPT Enterprise through executive dashboards, Super User analysis, and AI Vision & Value workshops. With prompt-a-thons and tailored training accelerating readiness, they're now executing a phased rollout with advanced analytics including Copilot Chat Intelligence.`,
+        pitch2min: `American Express faced a critical inflection point with their Copilot deployment. While they had strong adoption among their initial ~2,000 licenses, three major challenges threatened their ability to scale: fragmented reporting that limited visibility into usage and ROI, governance and compliance requirements that slowed expansion, and competitive pressure from ChatGPT Enterprise that demanded clear differentiation. Microsoft's Business Value Advisory team partnered with American Express to address these challenges systematically. They secured an ambitious 80,000-seat Copilot agreement and built the foundation for success through multiple initiatives: Super User analysis and executive dashboards provided the visibility leadership needed, AI Vision & Value workshops modeled productivity gains to justify the investment, compliance alignment addressed governance concerns, and prompt-a-thons combined with tailored training accelerated organizational readiness. The impact has been transformative. American Express is now positioned as one of the world's largest Copilot adopters, with strong momentum from their initial deployment. Looking ahead, they're executing a phased rollout of all 80,000 licenses, implementing advanced analytics including Copilot Chat Intelligence for deeper insights, and exploring Copilot Studio use cases to extend value even further. This story demonstrates how addressing governance, demonstrating clear ROI, and investing in enablement can unlock enterprise-scale AI adoption.`,
+        tags: ['Enterprise Scale', 'Financial Services', 'Governance', 'Compliance', 'Executive Dashboard', 'Super Users', 'Copilot Chat Intelligence', 'Change Management', 'ROI', 'Training']
+      }
     }
   ]
 
