@@ -31,7 +31,18 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
       >
         <CardHeader className="space-y-3 pb-3">
           <div className="flex items-start justify-between gap-2 min-w-0">
-            <h3 className="font-semibold text-lg leading-tight line-clamp-2 break-words overflow-hidden">
+            <h3 
+              className="font-semibold text-lg leading-tight"
+              style={{
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'normal',
+                minWidth: 0
+              }}
+            >
               {submission.title}
             </h3>
           </div>
