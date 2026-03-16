@@ -53,3 +53,105 @@ export interface Story {
   submission: StorySubmission
   generated: GeneratedContent
 }
+
+// ─────────────────────────────────────────────
+// Content Generator types (from Transcript to Story)
+// ─────────────────────────────────────────────
+
+export type Tone = 'Executive' | 'Marketing' | 'Technical' | 'Neutral'
+export type SummaryLength = 'Tight' | 'Expanded'
+export type OutputFormat = 'marketing-slide' | 's500-nomination' | 'emea-advocacy'
+
+export interface MarketingContent {
+  title: string
+  summary: string
+  challenge: string[]
+  solution: string[]
+  impact: string[]
+  nextSteps: string[]
+}
+
+export interface S500Content {
+  businessChallenge: string
+  mainMessage: string
+  impactHighlight: string
+  alternatives: string
+}
+
+export interface EMEAContent {
+  challenge: string
+  solution: string
+  benefits: string
+  timeline: string
+  dealSize: string
+}
+
+export type ContentOutput = MarketingContent | S500Content | EMEAContent
+
+export interface SectionLocks {
+  title?: boolean
+  summary?: boolean
+  challenge?: boolean
+  solution?: boolean
+  impact?: boolean
+  nextSteps?: boolean
+  businessChallenge?: boolean
+  mainMessage?: boolean
+  impactHighlight?: boolean
+  alternatives?: boolean
+  benefits?: boolean
+  timeline?: boolean
+  dealSize?: boolean
+}
+
+export interface AppData {
+  customerName: string
+  customerLogo: string | null
+  bvaName: string
+  transcriptText: string
+  wordCount: number
+  outputFormat: OutputFormat
+  content: ContentOutput | null
+  tone: Tone
+  summaryLength: SummaryLength
+  locks: SectionLocks
+}
+
+export const DEFAULT_CONTENT: MarketingContent = {
+  title: '',
+  summary: '',
+  challenge: ['', '', ''],
+  solution: ['', '', ''],
+  impact: ['', '', ''],
+  nextSteps: ['', '', ''],
+}
+
+export const DEFAULT_S500_CONTENT: S500Content = {
+  businessChallenge: '',
+  mainMessage: '',
+  impactHighlight: '',
+  alternatives: '',
+}
+
+export const DEFAULT_EMEA_CONTENT: EMEAContent = {
+  challenge: '',
+  solution: '',
+  benefits: '',
+  timeline: '',
+  dealSize: '',
+}
+
+export const DEFAULT_LOCKS: SectionLocks = {}
+
+export const DEFAULT_APP_DATA: AppData = {
+  customerName: '',
+  customerLogo: null,
+  bvaName: '',
+  transcriptText: '',
+  wordCount: 0,
+  outputFormat: 'marketing-slide',
+  content: null,
+  tone: 'Executive',
+  summaryLength: 'Tight',
+  locks: DEFAULT_LOCKS,
+}

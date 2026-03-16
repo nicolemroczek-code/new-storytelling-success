@@ -59,18 +59,18 @@ export function InteractiveDemoDialog({ story, open, onOpenChange }: Interactive
 
     await new Promise(resolve => setTimeout(resolve, 800))
 
-    const introPrompt = spark.llmPrompt`You are a Copilot solution consultant. Generate a brief, conversational introduction (2-3 sentences) to the following customer scenario. Be warm, professional, and set the stage for a discovery conversation.
+    const introPrompt = window.spark.llmPrompt`You are a Copilot solution consultant. Generate a brief, conversational introduction (2-3 sentences) to the following customer scenario. Be warm, professional, and set the stage for a discovery conversation.
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
 - Scenario: ${story.submission.scenario || 'their use case'}
-- Problem: ${story.submission.problem}
-- Solution: ${story.submission.whatTheyBuilt}
-- Outcome: ${story.submission.outcome}
+- Problem: ${story.submission.businessProblem}
+- Solution: ${story.submission.copilotSolution}
+- Outcome: ${story.submission.impact}
 
 Do not use marketing language. Sound like a real consultant having a conversation.`
 
-    const introMessage = await spark.llm(introPrompt)
+    const introMessage = await window.spark.llm(introPrompt)
     
     addMessage('copilot', introMessage)
     setIsThinking(false)
@@ -86,19 +86,19 @@ Do not use marketing language. Sound like a real consultant having a conversatio
     setIsThinking(true)
     await new Promise(resolve => setTimeout(resolve, 500))
 
-    const questionPrompt = spark.llmPrompt`You are a Copilot solution consultant conducting discovery. Based on the following context, generate ONE short, specific discovery question (1 sentence).
+    const questionPrompt = window.spark.llmPrompt`You are a Copilot solution consultant conducting discovery. Based on the following context, generate ONE short, specific discovery question (1 sentence).
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
 - Scenario: ${story.submission.scenario || 'their use case'}
-- Problem: ${story.submission.problem}
+- Problem: ${story.submission.businessProblem}
 
 Question number: ${index + 1} of 3
 Previous responses: ${responses.join('; ') || 'none yet'}
 
 Ask about their current environment, scale, processes, or pain points. Be specific and conversational. Do not ask yes/no questions.`
 
-    const question = await spark.llm(questionPrompt)
+    const question = await window.spark.llm(questionPrompt)
     
     addMessage('copilot', question)
     setIsThinking(false)
@@ -135,21 +135,21 @@ Ask about their current environment, scale, processes, or pain points. Be specif
     setIsThinking(true)
     await new Promise(resolve => setTimeout(resolve, 1000))
 
-    const walkthroughPrompt = spark.llmPrompt`You are a Copilot solution consultant. Based on the user's responses, explain how the solution would work step-by-step. Use 3-4 short paragraphs.
+    const walkthroughPrompt = window.spark.llmPrompt`You are a Copilot solution consultant. Based on the user's responses, explain how the solution would work step-by-step. Use 3-4 short paragraphs.
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
 - Scenario: ${story.submission.scenario || 'their use case'}
-- Problem: ${story.submission.problem}
-- Solution: ${story.submission.whatTheyBuilt}
-- Outcome: ${story.submission.outcome}
+- Problem: ${story.submission.businessProblem}
+- Solution: ${story.submission.copilotSolution}
+- Outcome: ${story.submission.impact}
 
 User's responses to discovery:
 ${responses.join('\n')}
 
 Adapt the explanation to their specific context. Be concrete and consultative. Focus on HOW it works, not WHY they should buy. Use clear, simple language.`
 
-    const walkthrough = await spark.llm(walkthroughPrompt)
+    const walkthrough = await window.spark.llm(walkthroughPrompt)
     
     addMessage('copilot', walkthrough)
     setIsThinking(false)
@@ -165,22 +165,22 @@ Adapt the explanation to their specific context. Be concrete and consultative. F
     setIsThinking(true)
     await new Promise(resolve => setTimeout(resolve, 1000))
 
-    const summaryPrompt = spark.llmPrompt`You are a Copilot solution consultant. Generate a concise executive summary (3-4 sentences) for a business leader.
+    const summaryPrompt = window.spark.llmPrompt`You are a Copilot solution consultant. Generate a concise executive summary (3-4 sentences) for a business leader.
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
 - Scenario: ${story.submission.scenario || 'their use case'}
-- Problem: ${story.submission.problem}
-- Solution: ${story.submission.whatTheyBuilt}
-- Outcome: ${story.submission.outcome}
-- Proof point: ${story.submission.proofPoint || 'similar organizations have seen measurable benefits'}
+- Problem: ${story.submission.businessProblem}
+- Solution: ${story.submission.copilotSolution}
+- Outcome: ${story.submission.impact}
+- Proof point: ${story.submission.impact || 'similar organizations have seen measurable benefits'}
 
 User's context:
 ${responses.join('\n')}
 
 Focus on business value and impact. Use ranges and benchmarks only - do NOT claim exact ROI. Frame for a business leader. Be professional and concise.`
 
-    const summary = await spark.llm(summaryPrompt)
+    const summary = await window.spark.llm(summaryPrompt)
     
     setExecutiveSummary(summary)
     addMessage('copilot', summary)

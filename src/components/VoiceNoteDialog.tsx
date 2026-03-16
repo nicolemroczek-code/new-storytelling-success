@@ -170,7 +170,7 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
 
     setIsTranscribing(true)
     try {
-      const prompt = window.spark.llmPrompt`You are transcribing a voice note from a Copilot Growth team member capturing a customer story.
+      const prompt = window.window.spark.llmPrompt`You are transcribing a voice note from a Copilot Growth team member capturing a customer story.
 
 The team member was asked to describe:
 - The customer
@@ -205,7 +205,7 @@ Please transcribe this audio recording as accurately as possible. Return only th
 
     setIsSubmitting(true)
     try {
-      const prompt = window.spark.llmPrompt`You are helping structure a customer story from a voice note transcript for the Copilot Growth team.
+      const prompt = window.window.spark.llmPrompt`You are helping structure a customer story from a voice note transcript for the Copilot Growth team.
 
 The team member provided this voice note transcript:
 "${transcript}"

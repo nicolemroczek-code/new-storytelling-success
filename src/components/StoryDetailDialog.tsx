@@ -9,7 +9,7 @@ import { Story, VoiceStyle } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
 import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
-import { Copy, Check, Tag, Eye, Microphone } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Microphone, Sparkle } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -18,9 +18,10 @@ interface StoryDetailDialogProps {
   story: Story | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onGenerateContent?: (story: Story) => void
 }
 
-export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDialogProps) {
+export function StoryDetailDialog({ story, open, onOpenChange, onGenerateContent }: StoryDetailDialogProps) {
   const [copied30, setCopied30] = useState(false)
   const [copied2min, setCopied2min] = useState(false)
   const [selectedVoice, setSelectedVoice] = useState<VoiceStyle>('Confident Executive')
@@ -286,6 +287,19 @@ export function StoryDetailDialog({ story, open, onOpenChange }: StoryDetailDial
             </div>
           </div>
         </ScrollArea>
+
+        {onGenerateContent && (
+          <div className="pt-4 border-t">
+            <Button
+              onClick={() => onGenerateContent(story)}
+              className="w-full gap-2"
+              size="lg"
+            >
+              <Sparkle size={18} weight="duotone" />
+              Generate Content (Marketing Slide, S500, EMEA)
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )

@@ -9,8 +9,28 @@ import { VoiceNoteDialog } from '@/components/VoiceNoteDialog'
 import { VoiceButton } from '@/components/VoiceButton'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
-import { Story, StorySubmission } from '@/lib/types'
+import { IntakeScreen } from '@/components/IntakeScreen'
+import { OutputScreen } from '@/components/OutputScreen'
+import { S500OutputScreen } from '@/components/S500OutputScreen'
+import { EMEAOutputScreen } from '@/components/EMEAOutputScreen'
+import {
+  Story,
+  StorySubmission,
+  AppData,
+  MarketingContent,
+  S500Content,
+  EMEAContent,
+  SectionLocks,
+  Tone,
+  SummaryLength,
+  OutputFormat,
+  DEFAULT_APP_DATA,
+  DEFAULT_LOCKS,
+  DEFAULT_CONTENT,
+} from '@/lib/types'
 import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
+import { generateContent, generateMarketingContent } from '@/lib/ai-utils'
+import { generateWordDocument, generatePowerPointPresentation, downloadBlob } from '@/lib/export-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
 import { addNetworkRailStory } from '@/lib/add-network-rail-story'
 import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
@@ -18,46 +38,51 @@ import { toast } from 'sonner'
 import copilotLogo from '@/assets/images/copilot-logo.svg'
 
 type SortType = 'newest' | 'mostViewed'
+type MainView = 'library' | 'output-generation'
+type OutputScreen = 'intake' | 'output'
 
 function App() {
-  const [stories, setStories] = useKV<Story[]>('customer-stories', [])
+  // ─── Story Bank state ───────────────────────────────────
+  const [_stories, setStories] = useKV<Story[]>('customer-stories', [])
+  const stories = _stories ?? []
   const [isSeeded, setIsSeeded] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [voiceNoteOpen, setVoiceNoteOpen] = useState(false)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
-  
   const [searchQuery, setSearchQuery] = useState('')
   const [filterIndustry, setFilterIndustry] = useState<string>('')
   const [filterCustomer, setFilterCustomer] = useState<string>('')
   const [filterOwningTeam, setFilterOwningTeam] = useState<string>('')
   const [sortBy, setSortBy] = useState<SortType>('newest')
 
+  // ─── Content Generator state ────────────────────────────
+  const [mainView, setMainView] = useState<MainView>('library')
+  const [outputScreen, setOutputScreen] = useState<OutputScreen>('intake')
+  const [_appData, setAppData] = useKV<AppData>('app-data', DEFAULT_APP_DATA)
+  const appData = _appData ?? DEFAULT_APP_DATA
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  // ─── Seed stories on first load ─────────────────────────
   useEffect(() => {
     if (!isSeeded) {
       seedStoryIfNeeded().then(async () => {
         await addNetworkRailStory()
-        
         const stories = await window.spark.kv.get<Story[]>('customer-stories') || []
-        
         const updatedStories = stories.map(story => {
           if (
-            story.submission.customer === 'Network Rail' && 
+            story.submission.customer === 'Network Rail' &&
             story.submission.title === 'Data-Driven Adoption Fuels Confident Copilot Expansion' &&
             story.submission.owningTeam === 'Business Value Advisory'
           ) {
             return {
               ...story,
-              submission: {
-                ...story.submission,
-                owningTeam: 'Copilot Analytics' as const
-              },
-              updatedAt: Date.now()
+              submission: { ...story.submission, owningTeam: 'Copilot Analytics' as const },
+              updatedAt: Date.now(),
             }
           }
           return story
         })
-        
         await window.spark.kv.set('customer-stories', updatedStories)
         setStories(updatedStories)
         setIsSeeded(true)
@@ -65,46 +90,276 @@ function App() {
     }
   }, [isSeeded, setStories])
 
+  // ─── Story Bank handlers ─────────────────────────────────
   const handleSubmitStory = async (submission: StorySubmission) => {
     const generated = await generateStoryContent(submission)
-    
     const newStory: Story = {
       id: generateStoryId(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       viewCount: 0,
       submission,
-      generated
+      generated,
     }
-
-    setStories((current) => [newStory, ...(current || [])])
+    setStories((current = []) => [newStory, ...(current || [])])
     toast.success('Story created successfully!')
   }
 
   const handleViewStory = (story: Story) => {
     setSelectedStory(story)
     setDetailOpen(true)
-    
-    setStories((current) =>
-      (current || []).map((s) =>
-        s.id === story.id ? { ...s, viewCount: s.viewCount + 1 } : s
-      )
+    setStories((current = []) =>
+      (current || []).map((s) => (s.id === story.id ? { ...s, viewCount: s.viewCount + 1 } : s))
     )
   }
 
-  const filteredAndSortedStories = useMemo(() => {
+  // ─── Generate Content bridge (Story Bank → Generator) ───
+  const handleOpenGenerateContent = (story: Story) => {
+    const transcript = [
+      story.submission.businessProblem,
+      story.submission.currentApproach,
+      story.submission.copilotSolution,
+      story.submission.impact,
+      story.submission.voiceNote?.transcript ?? '',
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+
+    setAppData({
+      ...DEFAULT_APP_DATA,
+      customerName: story.submission.customer || story.submission.title,
+      bvaName: story.submission.owningTeam,
+      transcriptText: transcript,
+      wordCount: transcript.trim().split(/\s+/).filter(w => w.length > 0).length,
+    })
+    setOutputScreen('intake')
+    setDetailOpen(false)
+    setMainView('output-generation')
+  }
+
+  // ─── Content Generator handlers ─────────────────────────
+  const handleGenerate = async () => {
+    if (!appData.transcriptText) return
+    setIsGenerating(true)
+    setOutputScreen('output')
+    try {
+      const content = await generateContent(appData.transcriptText, {
+        tone: appData.tone,
+        summaryLength: appData.summaryLength,
+        format: appData.outputFormat,
+        bvaName: appData.bvaName,
+      })
+      setAppData((current = DEFAULT_APP_DATA) => ({ ...current, content, locks: DEFAULT_LOCKS }))
+      toast.success('Content generated successfully!')
+    } catch (error) {
+      console.error('Generation failed:', error)
+      toast.error('Failed to generate content. Please try again.')
+      setOutputScreen('intake')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const handleRegenerateSection = async (section: keyof MarketingContent) => {
+    if (!appData.content || !appData.transcriptText || appData.outputFormat !== 'marketing-slide') return
+    setIsGenerating(true)
+    try {
+      const { regenerateSection } = await import('@/lib/ai-utils')
+      const newContent = await regenerateSection(appData.transcriptText, section, {
+        tone: appData.tone,
+        summaryLength: appData.summaryLength,
+        format: appData.outputFormat,
+      })
+      setAppData((current = DEFAULT_APP_DATA) => {
+        if (!current.content || current.outputFormat !== 'marketing-slide') return current
+        return { ...current, content: { ...(current.content as MarketingContent), [section]: newContent } }
+      })
+      toast.success(`${section} regenerated successfully!`)
+    } catch (error) {
+      console.error('Regeneration failed:', error)
+      toast.error('Failed to regenerate section. Please try again.')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const handleRegenerateAll = async () => {
+    if (!appData.transcriptText || appData.outputFormat !== 'marketing-slide') return
+    const sectionsToRegenerate = (Object.keys(appData.locks) as (keyof SectionLocks)[]).filter(
+      (key) => !appData.locks[key] && key in DEFAULT_CONTENT
+    )
+    if (sectionsToRegenerate.length === 0) {
+      toast.info('All sections are locked')
+      return
+    }
+    setIsGenerating(true)
+    try {
+      const content = await generateMarketingContent(appData.transcriptText, {
+        tone: appData.tone,
+        summaryLength: appData.summaryLength,
+        bvaName: appData.bvaName,
+      })
+      setAppData((current = DEFAULT_APP_DATA) => {
+        if (!current.content || current.outputFormat !== 'marketing-slide') return current
+        const newContent = { ...(current.content as MarketingContent) }
+        sectionsToRegenerate.forEach((key) => {
+          if (key in content) (newContent as unknown as Record<string, unknown>)[key] = (content as unknown as Record<string, unknown>)[key]
+        })
+        return { ...current, content: newContent }
+      })
+      toast.success('Unlocked sections regenerated successfully!')
+    } catch (error) {
+      console.error('Regeneration failed:', error)
+      toast.error('Failed to regenerate content. Please try again.')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const handleExportWord = async () => {
+    if (!appData.content) return
+    try {
+      const blob = await generateWordDocument(
+        appData.customerName,
+        appData.customerLogo,
+        appData.bvaName,
+        appData.content,
+        appData.outputFormat
+      )
+      downloadBlob(blob, `${appData.customerName}-${appData.outputFormat}.docx`)
+      toast.success('Word document downloaded!')
+    } catch (error) {
+      console.error('Export failed:', error)
+      toast.error('Failed to export to Word')
+    }
+  }
+
+  const handleExportPowerPoint = async () => {
+    if (!appData.content) return
+    try {
+      const blob = await generatePowerPointPresentation(
+        appData.customerName,
+        appData.customerLogo,
+        appData.bvaName,
+        appData.content,
+        appData.outputFormat
+      )
+      downloadBlob(blob, `${appData.customerName}-${appData.outputFormat}.pptx`)
+      toast.success('PowerPoint presentation downloaded!')
+    } catch (error) {
+      console.error('Export failed:', error)
+      toast.error('Failed to export to PowerPoint')
+    }
+  }
+
+  // ─── Content Generator screens ──────────────────────────
+  if (mainView === 'output-generation') {
+    const backToLibrary = () => {
+      setMainView('library')
+      setOutputScreen('intake')
+    }
+
+    if (outputScreen === 'intake' || !appData.content) {
+      return (
+        <>
+          <IntakeScreen
+            customerName={appData.customerName}
+            customerLogo={appData.customerLogo}
+            bvaName={appData.bvaName}
+            transcriptText={appData.transcriptText}
+            wordCount={appData.wordCount}
+            outputFormat={appData.outputFormat}
+            onCustomerNameChange={(name) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, customerName: name }))}
+            onCustomerLogoChange={(logo) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, customerLogo: logo }))}
+            onBvaNameChange={(name) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, bvaName: name }))}
+            onTranscriptChange={(text, wordCount) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, transcriptText: text, wordCount }))}
+            onOutputFormatChange={(format) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, outputFormat: format }))}
+            onGenerate={handleGenerate}
+            onBackToLibrary={backToLibrary}
+          />
+          <Toaster />
+        </>
+      )
+    }
+
+    if (appData.outputFormat === 's500-nomination') {
+      return (
+        <>
+          <S500OutputScreen
+            customerName={appData.customerName}
+            customerLogo={appData.customerLogo}
+            content={appData.content as S500Content}
+            isGenerating={isGenerating}
+            onContentChange={(content) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, content }))}
+            onExportWord={handleExportWord}
+            onExportPowerPoint={handleExportPowerPoint}
+            onBack={() => setOutputScreen('intake')}
+          />
+        </>
+      )
+    }
+
+    if (appData.outputFormat === 'emea-advocacy') {
+      return (
+        <>
+          <EMEAOutputScreen
+            customerName={appData.customerName}
+            customerLogo={appData.customerLogo}
+            content={appData.content as EMEAContent}
+            isGenerating={isGenerating}
+            onContentChange={(content) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, content }))}
+            onExportWord={handleExportWord}
+            onExportPowerPoint={handleExportPowerPoint}
+            onBack={() => setOutputScreen('intake')}
+          />
+          <Toaster />
+        </>
+      )
+    }
+
+    return (
+      <>
+        <OutputScreen
+          customerName={appData.customerName}
+          customerLogo={appData.customerLogo}
+          content={appData.content as MarketingContent}
+          tone={appData.tone}
+          summaryLength={appData.summaryLength}
+          locks={appData.locks}
+          isGenerating={isGenerating}
+          onContentChange={(content) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, content }))}
+          onToneChange={(tone: Tone) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, tone }))}
+          onSummaryLengthChange={(summaryLength: SummaryLength) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, summaryLength }))}
+          onLockToggle={(section) =>
+            setAppData((c = DEFAULT_APP_DATA) => ({ ...c, locks: { ...c.locks, [section]: !c.locks[section] } }))
+          }
+          onRegenerateSection={handleRegenerateSection}
+          onRegenerateAll={handleRegenerateAll}
+          onExportWord={handleExportWord}
+          onExportPowerPoint={handleExportPowerPoint}
+          onBack={() => setOutputScreen('intake')}
+        />
+        <Toaster />
+      </>
+    )
+  }
+
+  // ─── Story Bank (library) ────────────────────────────────
+  const filteredAndSortedStories = (() => {
     let filtered = (stories || []).filter((story) => {
-      const matchesSearch = 
+      const matchesSearch =
         searchQuery === '' ||
         story.submission.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.submission.customer?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.submission.businessProblem.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.submission.impact.toLowerCase().includes(searchQuery.toLowerCase()) ||
         story.generated.pitch30sec.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        story.generated.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+        story.generated.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()))
 
-      const matchesIndustry = !filterIndustry || story.submission.industry?.toLowerCase().includes(filterIndustry.toLowerCase())
-      const matchesCustomer = !filterCustomer || story.submission.customer?.toLowerCase().includes(filterCustomer.toLowerCase())
+      const matchesIndustry =
+        !filterIndustry || story.submission.industry?.toLowerCase().includes(filterIndustry.toLowerCase())
+      const matchesCustomer =
+        !filterCustomer || story.submission.customer?.toLowerCase().includes(filterCustomer.toLowerCase())
       const matchesOwningTeam = !filterOwningTeam || story.submission.owningTeam === filterOwningTeam
 
       return matchesSearch && matchesIndustry && matchesCustomer && matchesOwningTeam
@@ -115,9 +370,8 @@ function App() {
     } else {
       filtered.sort((a, b) => b.viewCount - a.viewCount)
     }
-
     return filtered
-  }, [stories, searchQuery, filterIndustry, filterCustomer, filterOwningTeam, sortBy])
+  })()
 
   const clearFilters = () => {
     setSearchQuery('')
@@ -131,34 +385,37 @@ function App() {
   return (
     <div className="min-h-screen bg-background">
       <Toaster />
-      
+
       <Alert className="border-l-4 border-l-accent rounded-none">
         <Info className="h-4 w-4" />
         <AlertDescription className="font-medium">
-          Internal Use Only - Customer Story Pitch Bank for Copilot Growth Team
+          Internal Use Only — Storytelling Success for the Copilot Growth Team
         </AlertDescription>
       </Alert>
 
       <div className="container mx-auto px-4 md:px-6 py-8 max-w-7xl">
         <header className="mb-8">
           <div className="flex items-center gap-4 mb-3">
-            <img 
-              src={copilotLogo} 
-              alt="Microsoft Copilot logo" 
+            <img
+              src={copilotLogo}
+              alt="Microsoft Copilot logo"
               className="w-12 h-12 md:w-14 md:h-14"
             />
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
-              Copilot Growth Customer Story Bank
+              Storytelling Success
             </h1>
           </div>
           <p className="text-lg text-muted-foreground">
-            Capture customer anecdotes and generate reusable pitch stories for the team
+            Capture customer anecdotes, generate pitch stories, and transform transcripts into board-ready documents
           </p>
         </header>
 
         <div className="flex flex-col md:flex-row gap-4 mb-6">
           <div className="relative flex-1">
-            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
+            <MagnifyingGlass
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              size={20}
+            />
             <Input
               placeholder="Search stories by title, customer, tags, or keywords..."
               value={searchQuery}
@@ -180,7 +437,7 @@ function App() {
             <Funnel size={16} />
             <span className="font-medium">Filters:</span>
           </div>
-          
+
           <div className="flex flex-wrap gap-3 flex-1">
             <Input
               placeholder="Industry..."
@@ -188,14 +445,12 @@ function App() {
               onChange={(e) => setFilterIndustry(e.target.value)}
               className="w-[160px]"
             />
-
             <Input
               placeholder="Customer..."
               value={filterCustomer}
               onChange={(e) => setFilterCustomer(e.target.value)}
               className="w-[160px]"
             />
-
             <select
               value={filterOwningTeam}
               onChange={(e) => setFilterOwningTeam(e.target.value)}
@@ -210,7 +465,6 @@ function App() {
               <option value="Scale Integration">Scale Integration</option>
               <option value="Voice of Customer">Voice of Customer</option>
             </select>
-
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
                 Clear filters
@@ -248,9 +502,7 @@ function App() {
                   <Plus size={32} className="text-accent" weight="bold" />
                 </div>
                 <h3 className="text-2xl font-semibold">No stories yet</h3>
-                <p className="text-muted-foreground">
-                  Add the first Copilot customer anecdote.
-                </p>
+                <p className="text-muted-foreground">Add the first Copilot customer anecdote.</p>
                 <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2 mt-4">
                   <Plus weight="bold" />
                   Add Story
@@ -274,26 +526,19 @@ function App() {
         ) : (
           <>
             <div className="text-sm text-muted-foreground mb-4">
-              {filteredAndSortedStories.length} {filteredAndSortedStories.length === 1 ? 'story' : 'stories'} found
+              {filteredAndSortedStories.length}{' '}
+              {filteredAndSortedStories.length === 1 ? 'story' : 'stories'} found
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredAndSortedStories.map((story) => (
-                <StoryCard
-                  key={story.id}
-                  story={story}
-                  onClick={() => handleViewStory(story)}
-                />
+                <StoryCard key={story.id} story={story} onClick={() => handleViewStory(story)} />
               ))}
             </div>
           </>
         )}
       </div>
 
-      <StoryFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        onSubmit={handleSubmitStory}
-      />
+      <StoryFormDialog open={formOpen} onOpenChange={setFormOpen} onSubmit={handleSubmitStory} />
 
       <VoiceNoteDialog
         open={voiceNoteOpen}
@@ -305,6 +550,7 @@ function App() {
         story={selectedStory}
         open={detailOpen}
         onOpenChange={setDetailOpen}
+        onGenerateContent={handleOpenGenerateContent}
       />
     </div>
   )
