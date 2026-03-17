@@ -8,9 +8,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Microphone, Stop, Upload, Trash, Info, Sparkle } from '@phosphor-icons/react'
+import { Microphone, Stop, Upload, Trash, Info, Sparkle, Image, TextT, FileText } from '@phosphor-icons/react'
+import { Input } from '@/components/ui/input'
 import { StorySubmission, OwningTeam } from '@/lib/types'
 import { OWNING_TEAMS } from '@/lib/story-utils'
+import { parseDocxFile } from '@/lib/document-utils'
 import { toast } from 'sonner'
 
 interface VoiceNoteDialogProps {
@@ -19,24 +21,54 @@ interface VoiceNoteDialogProps {
   onSubmit: (submission: StorySubmission) => Promise<void>
 }
 
+type InputMethod = 'none' | 'textbox' | 'voice' | 'document'
 type RecordingState = 'idle' | 'recording' | 'stopped' | 'uploaded'
 
 export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialogProps) {
+  // Required fields
+  const [customerName, setCustomerName] = useState<string>('')
+  const [industry, setIndustry] = useState<string>('')
+  const [logoDataUrl, setLogoDataUrl] = useState<string>('')
+  const [logoFileName, setLogoFileName] = useState<string>('')
+  const [submitterName, setSubmitterName] = useState<string>('')
+
+  // Input method selection
+  const [inputMethod, setInputMethod] = useState<InputMethod>('none')
+
+  // Textbox entry fields
+  const [tbCustomerBackground, setTbCustomerBackground] = useState<string>('')
+  const [tbBusinessChallenge, setTbBusinessChallenge] = useState<string>('')
+  const [tbMicrosoftSolution, setTbMicrosoftSolution] = useState<string>('')
+  const [tbCopilotAgents, setTbCopilotAgents] = useState<string>('')
+  const [tbImpactOutcomes, setTbImpactOutcomes] = useState<string>('')
+  const [tbNextSteps, setTbNextSteps] = useState<string>('')
+
+  // Voice / document shared state
   const [recordingState, setRecordingState] = useState<RecordingState>('idle')
   const [audioDataUrl, setAudioDataUrl] = useState<string>('')
   const [fileName, setFileName] = useState<string>('')
   const [duration, setDuration] = useState<number>(0)
   const [transcript, setTranscript] = useState<string>('')
   const [isTranscribing, setIsTranscribing] = useState(false)
+  const [editableTranscript, setEditableTranscript] = useState(false)
+
+  // Common
   const [owningTeam, setOwningTeam] = useState<OwningTeam>('Business Value Advisory')
   const [sanitized, setSanitized] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [editableTranscript, setEditableTranscript] = useState(false)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
+  const audioBlobRef = useRef<Blob | null>(null)
   const timerRef = useRef<number | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const docInputRef = useRef<HTMLInputElement>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
+  const recordingStateRef = useRef<RecordingState>('idle')
+  const transcribeAbortRef = useRef<AbortController | null>(null)
+
+  // Keep recordingStateRef in sync so the stopRecording closure can read current state
+  useEffect(() => { recordingStateRef.current = recordingState }, [recordingState])
 
   useEffect(() => {
     if (!open) {
@@ -53,6 +85,18 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
   }, [])
 
   const resetState = () => {
+    setCustomerName('')
+    setIndustry('')
+    setLogoDataUrl('')
+    setLogoFileName('')
+    setSubmitterName('')
+    setInputMethod('none')
+    setTbCustomerBackground('')
+    setTbBusinessChallenge('')
+    setTbMicrosoftSolution('')
+    setTbCopilotAgents('')
+    setTbImpactOutcomes('')
+    setTbNextSteps('')
     setRecordingState('idle')
     setAudioDataUrl('')
     setFileName('')
@@ -69,6 +113,39 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
     }
   }
 
+  const transcribeBlob = async (blob: Blob) => {
+    transcribeAbortRef.current?.abort()
+    const controller = new AbortController()
+    transcribeAbortRef.current = controller
+
+    setIsTranscribing(true)
+    try {
+      const res = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'audio/webm' },
+        body: blob,
+        signal: controller.signal,
+      })
+      const data = await res.json() as { transcript?: string; error?: string }
+      if (data.error === 'not_configured') {
+        // Key not set yet — silent fallback, user can type manually
+      } else if (!res.ok) {
+        toast.error(`Transcription failed: ${data.error || 'unknown error'}`)
+      } else {
+        setTranscript(data.transcript || '')
+        if (data.transcript) toast.success('Transcription complete')
+        else toast.info('No speech detected — you can type the transcript manually.')
+      }
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        toast.error('Could not reach the transcription service — please type manually.')
+        console.error('[transcribe]', err)
+      }
+    } finally {
+      setIsTranscribing(false)
+    }
+  }
+
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -77,56 +154,132 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
       audioChunksRef.current = []
 
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data)
-        }
+        if (event.data.size > 0) audioChunksRef.current.push(event.data)
       }
 
       mediaRecorder.onstop = () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
-        const url = URL.createObjectURL(audioBlob)
-        setAudioDataUrl(url)
-        
+        audioBlobRef.current = audioBlob
         const reader = new FileReader()
         reader.readAsDataURL(audioBlob)
-        reader.onloadend = () => {
-          setAudioDataUrl(reader.result as string)
-        }
-
+        reader.onloadend = () => setAudioDataUrl(reader.result as string)
         setFileName(`voice-note-${Date.now()}.webm`)
         setRecordingState('stopped')
-        
+        setEditableTranscript(true)
         stream.getTracks().forEach(track => track.stop())
+        // POST the audio blob to the server-side Azure proxy
+        transcribeBlob(audioBlob)
       }
 
       mediaRecorder.start()
       setRecordingState('recording')
       setDuration(0)
+      setTranscript('')
 
       timerRef.current = window.setInterval(() => {
         setDuration(prev => {
-          const newDuration = prev + 1
-          if (newDuration >= 180) {
-            stopRecording()
-          }
-          return newDuration
+          if (prev + 1 >= 180) stopRecording()
+          return prev + 1
         })
       }, 1000)
 
-      toast.success('Recording started')
+      toast.success('Recording started — speak now')
     } catch (error) {
-      toast.error('Failed to access microphone. Please check permissions.')
+      toast.error('Could not access microphone. Please check browser permissions.')
       console.error('Recording error:', error)
     }
   }
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && recordingState === 'recording') {
+    if (mediaRecorderRef.current && recordingStateRef.current === 'recording') {
       mediaRecorderRef.current.stop()
-      if (timerRef.current) {
-        window.clearInterval(timerRef.current)
-        timerRef.current = null
+    }
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }
+
+  // ── Manual "Transcribe" retry ────────────────────────────────────────────────
+  const startRetranscribe = () => {
+    if (!audioBlobRef.current) {
+      toast.error('No recording found — please re-record.')
+      return
+    }
+    transcribeBlob(audioBlobRef.current)
+  }
+
+  const stopRetranscribe = () => {
+    transcribeAbortRef.current?.abort()
+  }
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const maxSize = 5 * 1024 * 1024
+    if (file.size > maxSize) {
+      toast.error('Logo file must be under 5MB')
+      return
+    }
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = () => {
+      setLogoDataUrl(reader.result as string)
+      setLogoFileName(file.name)
+      toast.success('Logo uploaded')
+    }
+    reader.onerror = () => {
+      toast.error('Failed to read logo file')
+    }
+  }
+
+  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const maxSize = 50 * 1024 * 1024
+    if (file.size > maxSize) {
+      toast.error('File must be under 50MB')
+      return
+    }
+
+    try {
+      if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+          file.name.endsWith('.docx')) {
+        const text = await parseDocxFile(file)
+        setTranscript(text)
+        setFileName(file.name)
+        setEditableTranscript(true)
+        toast.success('Document parsed — review the transcript below')
+      } else if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+        const text = await file.text()
+        setTranscript(text)
+        setFileName(file.name)
+        setEditableTranscript(true)
+        toast.success('Text file loaded — review the transcript below')
+      } else if (file.type.startsWith('audio/')) {
+        const reader = new FileReader()
+        reader.readAsDataURL(file)
+        reader.onload = () => {
+          setAudioDataUrl(reader.result as string)
+          setFileName(file.name)
+          setRecordingState('uploaded')
+          toast.success('Audio file uploaded')
+        }
+        reader.onerror = () => toast.error('Failed to read audio file')
+      } else {
+        toast.error('Unsupported file type. Please upload a .docx, .txt, or audio file.')
       }
+    } catch (error) {
+      toast.error('Failed to read file')
+      console.error('Document upload error:', error)
     }
   }
 
@@ -165,39 +318,44 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
     }
   }
 
-  const transcribeAudio = async () => {
-    if (!audioDataUrl) return
+  // No auto-transcription for uploaded files — Web Speech API requires live mic input.
 
-    setIsTranscribing(true)
+  const submitTextboxEntry = async () => {
+    if (!sanitized) {
+      toast.error('Please confirm the story is sanitized and safe to share internally')
+      return
+    }
+    setIsSubmitting(true)
     try {
-      const prompt = window.window.spark.llmPrompt`You are transcribing a voice note from a Copilot Growth team member capturing a customer story.
+      const submission: StorySubmission = {
+        title: `${customerName}: ${industry} Story`,
+        customer: customerName,
+        logoDataUrl: logoDataUrl || undefined,
+        submitterName: submitterName || undefined,
+        industry,
+        scenario: tbNextSteps,
+        businessProblem: tbBusinessChallenge,
+        currentApproach: tbCustomerBackground,
+        copilotSolution: [tbMicrosoftSolution, tbCopilotAgents].filter(Boolean).join('\n\n'),
+        impact: tbImpactOutcomes,
+        maturityStage: 'POC',
+        owningTeam,
+        sanitized: true,
+      }
 
-The team member was asked to describe:
-- The customer
-- The business problem
-- What was done with Copilot or agents
-- The outcome
-
-Please transcribe this audio recording as accurately as possible. Return only the transcript text without any additional formatting or labels.`
-
-      const transcriptResult = await window.spark.llm(prompt, 'gpt-4o')
-      setTranscript(transcriptResult)
-      setEditableTranscript(true)
-      toast.success('Transcript generated successfully')
+      await onSubmit(submission)
+      resetState()
+      onOpenChange(false)
+      toast.success('Story ready for review!')
     } catch (error) {
-      toast.error('Failed to transcribe audio. Please enter transcript manually.')
-      console.error('Transcription error:', error)
+      toast.error('Failed to create story')
+      console.error('Textbox submission error:', error)
     } finally {
-      setIsTranscribing(false)
+      setIsSubmitting(false)
     }
   }
 
   const generateStoryFromTranscript = async () => {
-    if (!transcript.trim()) {
-      toast.error('Please provide a transcript')
-      return
-    }
-
     if (!sanitized) {
       toast.error('Please confirm the story is sanitized and safe to share internally')
       return
@@ -205,69 +363,37 @@ Please transcribe this audio recording as accurately as possible. Return only th
 
     setIsSubmitting(true)
     try {
-      const prompt = window.window.spark.llmPrompt`You are helping structure a customer story from a voice note transcript for the Copilot Growth team.
-
-The team member provided this voice note transcript:
-"${transcript}"
-
-Extract and structure the following information from the transcript. If information is missing or unclear, leave the field empty (use empty string "").
-
-Generate a JSON object with this structure:
-{
-  "title": "A clear, descriptive title for the story",
-  "customer": "Customer name (sanitized/anonymized if mentioned)",
-  "industry": "Industry if mentioned",
-  "scenario": "Specific scenario or use case if mentioned",
-  "businessProblem": "The business problem described",
-  "currentApproach": "How they currently handle the problem if mentioned",
-  "copilotSolution": "The Copilot or agent solution described",
-  "impact": "The outcomes or impact mentioned (use ranges or qualitative descriptions only)",
-  "maturityStage": "POC or Live or Scaling (if not clear from context, use POC)",
-  "needsReview": true or false (set to true if critical information is missing or unclear)
-}
-
-STRICT RULES:
-- Do NOT invent details that are not stated in the transcript
-- If information is missing, use empty string ""
-- Do NOT claim precise ROI or metrics unless explicitly stated
-- Use qualitative descriptions or ranges for impact
-- Keep all extracted text factual and concise`
-
-      const response = await window.spark.llm(prompt, 'gpt-4o', true)
-      const extracted = JSON.parse(response)
-
+      // Build the submission directly from what the user provided.
+      // The approval dialog runs generateStoryContent to do all AI structuring.
       const submission: StorySubmission = {
-        title: extracted.title || 'Untitled Voice Note Story',
-        customer: extracted.customer || '',
-        industry: extracted.industry || '',
-        scenario: extracted.scenario || '',
-        businessProblem: extracted.businessProblem || '',
-        currentApproach: extracted.currentApproach || '',
-        copilotSolution: extracted.copilotSolution || '',
-        impact: extracted.impact || '',
-        maturityStage: extracted.maturityStage || 'POC',
+        title: `${customerName}: ${industry} Story`,
+        customer: customerName,
+        logoDataUrl: logoDataUrl || undefined,
+        submitterName: submitterName || undefined,
+        industry,
+        scenario: '',
+        businessProblem: transcript,
+        currentApproach: '',
+        copilotSolution: '',
+        impact: '',
+        maturityStage: 'POC',
         owningTeam,
         sanitized: true,
-        voiceNote: {
+        voiceNote: audioDataUrl ? {
           audioDataUrl,
           fileName,
           transcript,
           duration: duration || undefined
-        },
+        } : undefined,
         capturedViaVoice: true
       }
 
       await onSubmit(submission)
       resetState()
       onOpenChange(false)
-      
-      if (extracted.needsReview) {
-        toast.warning('Story created but may need review - some details were unclear')
-      } else {
-        toast.success('Voice note story created successfully!')
-      }
+      toast.success('Story ready for review!')
     } catch (error) {
-      toast.error('Failed to generate story from transcript')
+      toast.error('Failed to submit story')
       console.error('Story generation error:', error)
     } finally {
       setIsSubmitting(false)
@@ -280,8 +406,61 @@ STRICT RULES:
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  const canTranscribe = (recordingState === 'stopped' || recordingState === 'uploaded') && audioDataUrl && !transcript
-  const canSubmit = transcript.trim() && sanitized && !isSubmitting && !isTranscribing
+  const canProceedToChooseMethod = customerName.trim() !== '' && industry.trim() !== '' && submitterName.trim() !== ''
+  const canSubmitTextbox = tbCustomerBackground.trim() !== '' && tbBusinessChallenge.trim() !== '' && tbMicrosoftSolution.trim() !== '' && tbCopilotAgents.trim() !== '' && tbImpactOutcomes.trim() !== '' && tbNextSteps.trim() !== '' && sanitized && !isSubmitting
+  const canSubmitVoice = recordingState === 'stopped' && sanitized && !isSubmitting
+  const canSubmitVoiceDoc = transcript.trim() !== '' && sanitized && !isSubmitting
+
+  // ── Shared footer (owning team + sanitized checkbox) ───────────────────────
+  const renderFooter = (onSubmitFn: () => void, canSubmit: boolean, label: string) => (
+    <div className="space-y-4 pt-2">
+      <Separator />
+      <div className="space-y-2">
+        <Label htmlFor="owningTeam" className="text-sm font-medium">
+          Owning Team <span className="text-destructive">*</span>
+        </Label>
+        <Select value={owningTeam} onValueChange={(value) => setOwningTeam(value as OwningTeam)}>
+          <SelectTrigger id="owningTeam">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {OWNING_TEAMS.map((team) => (
+              <SelectItem key={team} value={team}>{team}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id="sanitized-voice"
+          checked={sanitized}
+          onCheckedChange={(checked) => setSanitized(checked as boolean)}
+        />
+        <div className="space-y-1">
+          <Label htmlFor="sanitized-voice" className="text-sm font-medium cursor-pointer">
+            This story is sanitized and safe for internal sharing <span className="text-destructive">*</span>
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Confirm that sensitive data and confidential details have been removed or anonymized.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex gap-3 pt-2">
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting} className="flex-1">
+          Cancel
+        </Button>
+        <Button onClick={onSubmitFn} disabled={!canSubmit} className="flex-1 gap-2">
+          {isSubmitting ? (
+            <><Sparkle className="animate-spin" weight="fill" />{label}...</>
+          ) : (
+            <><Sparkle weight="fill" />{label}</>
+          )}
+        </Button>
+      </div>
+    </div>
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -289,218 +468,309 @@ STRICT RULES:
         <DialogHeader>
           <DialogTitle className="text-2xl flex items-center gap-2">
             <Microphone className="text-accent" weight="fill" />
-            Add Story by Voice Note
+            Add Story
           </DialogTitle>
           <DialogDescription>
-            Record or upload a voice note describing a customer story. We'll help you structure it.
+            Provide your customer story details to generate a structured story entry.
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
           <div className="space-y-6">
-            <Alert className="border-accent/20 bg-accent/5">
-              <Info className="h-4 w-4 text-accent" />
-              <AlertTitle className="text-accent font-semibold">Recording Instructions</AlertTitle>
-              <AlertDescription className="text-sm space-y-1">
-                <p>Describe the following in your voice note (2-3 minutes max):</p>
-                <ul className="list-disc list-inside space-y-1 ml-2">
-                  <li>The customer and their industry</li>
-                  <li>The business problem they faced</li>
-                  <li>What was done with Copilot or agents</li>
-                  <li>The outcome or impact</li>
-                </ul>
-              </AlertDescription>
-            </Alert>
 
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row gap-3">
-                {recordingState === 'idle' && (
-                  <>
-                    <Button
-                      onClick={startRecording}
-                      className="flex-1 gap-2"
-                      size="lg"
-                    >
-                      <Microphone weight="fill" />
-                      Start Recording
-                    </Button>
-                    <Button
-                      onClick={() => fileInputRef.current?.click()}
-                      variant="outline"
-                      className="flex-1 gap-2"
-                      size="lg"
-                    >
-                      <Upload />
-                      Upload Audio File
-                    </Button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="audio/*"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                  </>
-                )}
+            {/* ── Required fields ─────────────────────────────────────────── */}
+            <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+              <p className="text-sm font-semibold">Required Information</p>
 
-                {recordingState === 'recording' && (
-                  <div className="flex-1 space-y-3">
-                    <div className="flex items-center justify-between p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div className="w-3 h-3 bg-destructive rounded-full animate-pulse" />
-                        <span className="font-semibold text-destructive">Recording...</span>
-                      </div>
-                      <span className="text-lg font-mono font-bold">{formatDuration(duration)}</span>
-                    </div>
-                    <Button
-                      onClick={stopRecording}
-                      variant="destructive"
-                      className="w-full gap-2"
-                      size="lg"
-                    >
-                      <Stop weight="fill" />
-                      Stop Recording
+              <div className="space-y-2">
+                <Label htmlFor="voice-customer-name" className="text-sm font-medium">
+                  Name of Customer <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="voice-customer-name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="e.g. Contoso Ltd."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Logo of Customer <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                {logoDataUrl ? (
+                  <div className="flex items-center gap-3 p-3 border rounded-lg bg-background">
+                    <img src={logoDataUrl} alt="Customer logo" className="h-10 w-10 object-contain rounded" />
+                    <span className="text-sm flex-1 truncate text-muted-foreground">{logoFileName}</span>
+                    <Button type="button" variant="ghost" size="sm"
+                      onClick={() => { setLogoDataUrl(''); setLogoFileName(''); if (logoInputRef.current) logoInputRef.current.value = '' }}>
+                      <Trash className="text-destructive h-4 w-4" />
                     </Button>
                   </div>
+                ) : (
+                  <Button type="button" variant="outline" className="w-full gap-2" onClick={() => logoInputRef.current?.click()}>
+                    <Image />Upload Logo
+                  </Button>
                 )}
+                <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+              </div>
 
-                {(recordingState === 'stopped' || recordingState === 'uploaded') && (
-                  <div className="flex-1 space-y-3">
-                    <div className="flex items-center justify-between p-4 bg-primary/10 border border-primary/20 rounded-lg">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-primary truncate">{fileName}</p>
-                        {duration > 0 && (
-                          <p className="text-sm text-muted-foreground">Duration: {formatDuration(duration)}</p>
-                        )}
-                      </div>
-                      <Button
-                        onClick={removeAudio}
-                        variant="ghost"
-                        size="sm"
-                        className="ml-2"
-                      >
-                        <Trash className="text-destructive" />
-                      </Button>
-                    </div>
-                    {audioDataUrl && (
-                      <audio controls className="w-full" src={audioDataUrl}>
-                        Your browser does not support audio playback.
-                      </audio>
-                    )}
-                  </div>
-                )}
+              <div className="space-y-2">
+                <Label htmlFor="voice-industry" className="text-sm font-medium">
+                  Industry <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="voice-industry"
+                  value={industry}
+                  onChange={(e) => setIndustry(e.target.value)}
+                  placeholder="e.g. Financial Services, Healthcare, Retail"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="voice-submitter-name" className="text-sm font-medium">
+                  Name of Submitter <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="voice-submitter-name"
+                  value={submitterName}
+                  onChange={(e) => setSubmitterName(e.target.value)}
+                  placeholder="Your full name"
+                />
               </div>
             </div>
 
-            {(recordingState === 'stopped' || recordingState === 'uploaded') && (
+            {/* ── Input method selector ────────────────────────────────────── */}
+            {canProceedToChooseMethod && (
               <>
-                <Separator />
-
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-base font-semibold">Transcript</Label>
-                    {canTranscribe && (
-                      <Button
-                        onClick={transcribeAudio}
-                        disabled={isTranscribing}
-                        size="sm"
-                        variant="outline"
-                        className="gap-2"
-                      >
-                        <Sparkle weight="fill" className={isTranscribing ? 'animate-spin' : ''} />
-                        {isTranscribing ? 'Transcribing...' : 'Auto-Transcribe'}
-                      </Button>
-                    )}
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold">How would you like to add your story?</p>
+                  <div className="grid grid-cols-3 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setInputMethod('textbox')}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors text-sm font-medium
+                        ${inputMethod === 'textbox' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                    >
+                      <TextT size={28} weight={inputMethod === 'textbox' ? 'fill' : 'regular'} />
+                      Textbox Entry
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setInputMethod('voice'); setRecordingState('idle') }}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors text-sm font-medium
+                        ${inputMethod === 'voice' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                    >
+                      <Microphone size={28} weight={inputMethod === 'voice' ? 'fill' : 'regular'} />
+                      Voice Recording
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInputMethod('document')}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors text-sm font-medium
+                        ${inputMethod === 'document' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                    >
+                      <FileText size={28} weight={inputMethod === 'document' ? 'fill' : 'regular'} />
+                      Document Upload
+                    </button>
                   </div>
-
-                  <Textarea
-                    value={transcript}
-                    onChange={(e) => setTranscript(e.target.value)}
-                    placeholder="Enter or paste the transcript of your voice note, or click 'Auto-Transcribe' above..."
-                    rows={8}
-                    disabled={isTranscribing}
-                    className="font-mono text-sm"
-                  />
-
-                  <p className="text-xs text-muted-foreground">
-                    {editableTranscript ? 'Review and edit the transcript before submission.' : 'You can edit the text before generating the story.'}
-                  </p>
                 </div>
 
-                <Separator />
-
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="owningTeam" className="text-sm font-medium">
-                      Owning Team <span className="text-destructive">*</span>
-                    </Label>
-                    <Select value={owningTeam} onValueChange={(value) => setOwningTeam(value as OwningTeam)}>
-                      <SelectTrigger id="owningTeam">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {OWNING_TEAMS.map((team) => (
-                          <SelectItem key={team} value={team}>
-                            {team}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                {/* ── TEXTBOX ENTRY ────────────────────────────────────────── */}
+                {inputMethod === 'textbox' && (
+                  <div className="space-y-4">
+                    {[
+                      { id: 'tb-background', label: 'Customer Background', placeholder: 'Brief context on the organization and their operating environment', value: tbCustomerBackground, setter: setTbCustomerBackground, required: true },
+                      { id: 'tb-challenge', label: 'Business Challenge', placeholder: 'The problem or challenge the customer was facing', value: tbBusinessChallenge, setter: setTbBusinessChallenge, required: true },
+                      { id: 'tb-solution', label: 'Microsoft Solution', placeholder: 'The Microsoft solution implemented — be specific and name the product', value: tbMicrosoftSolution, setter: setTbMicrosoftSolution, required: true },
+                      { id: 'tb-copilot', label: 'Copilot & Agents', placeholder: 'How Copilot, 1P agents, or custom agents were used', value: tbCopilotAgents, setter: setTbCopilotAgents, required: true },
+                      { id: 'tb-impact', label: 'Impact & Outcomes', placeholder: 'The results achieved, including specific metrics and measurable outcomes', value: tbImpactOutcomes, setter: setTbImpactOutcomes, required: true },
+                      { id: 'tb-next', label: 'Next Steps', placeholder: 'What the customer is exploring or planning next', value: tbNextSteps, setter: setTbNextSteps, required: true },
+                    ].map(({ id, label, placeholder, value, setter, required }) => (
+                      <div key={id} className="space-y-1">
+                        <Label htmlFor={id} className="text-sm font-medium">
+                          {label}{required && <span className="text-destructive ml-1">*</span>}
+                        </Label>
+                        <Textarea
+                          id={id}
+                          value={value}
+                          onChange={(e) => setter(e.target.value)}
+                          placeholder={placeholder}
+                          rows={3}
+                        />
+                      </div>
+                    ))}
+                    {renderFooter(submitTextboxEntry, canSubmitTextbox, 'Generate Story')}
                   </div>
+                )}
 
-                  <div className="flex items-start gap-3">
-                    <Checkbox
-                      id="sanitized-voice"
-                      checked={sanitized}
-                      onCheckedChange={(checked) => setSanitized(checked as boolean)}
-                    />
-                    <div className="space-y-1">
-                      <Label htmlFor="sanitized-voice" className="text-sm font-medium cursor-pointer">
-                        This story is sanitized and safe for internal sharing <span className="text-destructive">*</span>
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        Confirm that customer names, sensitive data, and confidential details have been removed or anonymized.
-                      </p>
+                {/* ── VOICE RECORDING ─────────────────────────────────────── */}
+                {inputMethod === 'voice' && (
+                  <div className="space-y-4">
+                    <Alert className="border-accent/20 bg-accent/5">
+                      <Info className="h-4 w-4 text-accent" />
+                      <AlertTitle className="text-accent font-semibold">Recording Instructions</AlertTitle>
+                      <AlertDescription className="text-sm space-y-1">
+                        <p>Cover the following topics in your voice note (2–3 minutes max):</p>
+                        <ul className="list-disc list-inside space-y-1 ml-2">
+                          <li><strong>Customer Overview:</strong> Customer name and industry</li>
+                          <li><strong>Customer Background:</strong> Brief context on the organization and their operating environment</li>
+                          <li><strong>Business Challenge:</strong> The problem or challenge the customer was facing</li>
+                          <li><strong>Microsoft Solution:</strong> The Microsoft solution implemented to address the challenge (be specific and name the product)</li>
+                          <li><strong>Copilot &amp; Agents:</strong> How Copilot, 1P agents, or custom agents were used</li>
+                          <li><strong>Impact &amp; Outcomes:</strong> The results achieved, including specific metrics and measurable outcomes</li>
+                          <li><strong>Next Steps:</strong> What the customer is exploring or planning next</li>
+                        </ul>
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      {recordingState === 'idle' && (
+                        <>
+                          <Button onClick={startRecording} className="flex-1 gap-2" size="lg">
+                            <Microphone weight="fill" />Start Recording
+                          </Button>
+                          <Button onClick={() => fileInputRef.current?.click()} variant="outline" className="flex-1 gap-2" size="lg">
+                            <Upload />Upload Audio File
+                          </Button>
+                          <input ref={fileInputRef} type="file" accept="audio/*" onChange={handleFileUpload} className="hidden" />
+                        </>
+                      )}
+                    {recordingState === 'recording' && (
+                        <div className="flex-1 space-y-3">
+                          <div className="flex items-center justify-between p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <div className="w-3 h-3 bg-destructive rounded-full animate-pulse" />
+                              <span className="font-semibold text-destructive">Recording…</span>
+                            </div>
+                            <span className="text-lg font-mono font-bold">{formatDuration(duration)}</span>
+                          </div>
+                          <Button onClick={stopRecording} variant="destructive" className="w-full gap-2" size="lg">
+                            <Stop weight="fill" />Stop Recording
+                          </Button>
+                        </div>
+                      )}
+                      {recordingState === 'stopped' && (
+                        <div className="flex-1 space-y-3">
+                          <div className="flex items-center justify-between p-4 bg-primary/10 border border-primary/20 rounded-lg">
+                            <div>
+                              <p className="font-semibold text-primary">Recording complete</p>
+                              {duration > 0 && <p className="text-xs text-muted-foreground">Duration: {formatDuration(duration)}</p>}
+                            </div>
+                            <Button onClick={removeAudio} variant="ghost" size="sm">
+                              <Trash className="text-destructive" />
+                            </Button>
+                          </div>
+                          {audioDataUrl && <audio controls className="w-full" src={audioDataUrl}>Your browser does not support audio playback.</audio>}
+                        </div>
+                      )}
                     </div>
-                  </div>
 
-                  <Alert className="border-primary/20 bg-primary/5">
-                    <Info className="h-4 w-4 text-primary" />
-                    <AlertDescription className="text-sm">
-                      <strong className="text-primary">Captured via voice note – internal use only.</strong> The transcript will be used to generate a structured story. You can review the generated story before it's saved.
-                    </AlertDescription>
-                  </Alert>
-                </div>
+                    {recordingState === 'stopped' && (
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium">Transcript</Label>
+                            {isTranscribing ? (
+                              <Button size="sm" variant="destructive" className="h-7 text-xs gap-1 px-2" onClick={stopRetranscribe}>
+                                <Stop size={12} weight="fill" />Cancel
+                              </Button>
+                            ) : (
+                              <Button size="sm" variant="outline" className="h-7 text-xs gap-1 px-2" onClick={startRetranscribe}>
+                                <Sparkle size={12} />Retry Transcription
+                              </Button>
+                            )}
+                          </div>
+                          <Textarea
+                            value={transcript}
+                            onChange={(e) => setTranscript(e.target.value)}
+                            placeholder={isTranscribing ? 'Transcribing…' : 'Transcript appears here automatically. Click Retry if empty, or type manually.'}
+                            rows={5}
+                            className="text-sm"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            {isTranscribing
+                              ? 'Sending audio to transcription service…'
+                              : 'Review and edit before submitting.'}
+                          </p>
+                        </div>
 
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onOpenChange(false)}
-                    disabled={isSubmitting || isTranscribing}
-                    className="flex-1"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={generateStoryFromTranscript}
-                    disabled={!canSubmit}
-                    className="flex-1 gap-2"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Sparkle className="animate-spin" weight="fill" />
-                        Generating Story...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkle weight="fill" />
-                        Generate Story
-                      </>
+                        {renderFooter(generateStoryFromTranscript, canSubmitVoice, 'Generate Story')}
+                      </div>
                     )}
-                  </Button>
-                </div>
+                  </div>
+                )}
+
+                {/* ── DOCUMENT UPLOAD ──────────────────────────────────────── */}
+                {inputMethod === 'document' && (
+                  <div className="space-y-4">
+                    <Alert className="border-accent/20 bg-accent/5">
+                      <Info className="h-4 w-4 text-accent" />
+                      <AlertTitle className="text-accent font-semibold">Document Upload</AlertTitle>
+                      <AlertDescription className="text-sm">
+                        Upload a transcript or notes document. Accepted formats: <strong>.docx</strong>, <strong>.txt</strong>, <strong>.mp3</strong>, <strong>.wav</strong>, <strong>.webm</strong>, <strong>.m4a</strong>
+                      </AlertDescription>
+                    </Alert>
+
+                    {!transcript && recordingState !== 'uploaded' ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full gap-2 h-16 text-base"
+                        onClick={() => docInputRef.current?.click()}
+                      >
+                        <Upload size={20} />Upload Document or Audio File
+                      </Button>
+                    ) : (
+                      <div className="flex items-center justify-between p-4 bg-primary/10 border border-primary/20 rounded-lg">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-primary truncate">{fileName}</p>
+                        </div>
+                        <Button
+                          onClick={() => { setTranscript(''); setFileName(''); setRecordingState('idle'); setAudioDataUrl(''); setEditableTranscript(false); if (docInputRef.current) docInputRef.current.value = '' }}
+                          variant="ghost" size="sm" className="ml-2"
+                        >
+                          <Trash className="text-destructive" />
+                        </Button>
+                      </div>
+                    )}
+
+                    <input ref={docInputRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,text/plain,audio/mpeg,audio/wav,audio/webm,audio/mp4,audio/ogg,audio/m4a" onChange={handleDocumentUpload} className="hidden" />
+
+                    {recordingState === 'uploaded' && audioDataUrl && (
+                      <div className="space-y-2">
+                        <audio controls className="w-full" src={audioDataUrl}>Your browser does not support audio playback.</audio>
+                        <p className="text-xs text-amber-600 dark:text-amber-400">
+                          Audio transcription is not available — please type or paste the transcript in the box below.
+                        </p>
+                      </div>
+                    )}
+
+                    {(transcript || recordingState === 'uploaded') && (
+                      <div className="space-y-2">
+                        <Label className="text-base font-semibold">Transcript / Content</Label>
+                        <Textarea
+                          value={transcript}
+                          onChange={(e) => setTranscript(e.target.value)}
+                          placeholder="Paste or type the transcript here..."
+                          rows={10}
+                          className="font-mono text-sm"
+                        />
+                        <p className="text-xs text-muted-foreground">Review and edit the content before generating the story.</p>
+                        {renderFooter(generateStoryFromTranscript, canSubmitVoiceDoc, 'Generate Story')}
+                      </div>
+                    )}
+
+                    {!transcript && recordingState !== 'uploaded' && (
+                      <div className="flex gap-3 pt-2">
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="flex-1">Cancel</Button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
+            )}
+
+            {!canProceedToChooseMethod && (
+              <p className="text-xs text-muted-foreground text-center">Fill in the required fields above to continue.</p>
             )}
           </div>
         </ScrollArea>

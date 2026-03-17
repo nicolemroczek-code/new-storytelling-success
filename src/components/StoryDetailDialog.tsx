@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,7 @@ import { Story, VoiceStyle } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
 import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
-import { Copy, Check, Tag, Eye, Microphone, Sparkle } from '@phosphor-icons/react'
+import { Copy, Check, Tag, Eye, Microphone, Sparkle, SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -25,6 +25,37 @@ export function StoryDetailDialog({ story, open, onOpenChange, onGenerateContent
   const [copied30, setCopied30] = useState(false)
   const [copied2min, setCopied2min] = useState(false)
   const [selectedVoice, setSelectedVoice] = useState<VoiceStyle>('Confident Executive')
+  const [playingPitch, setPlayingPitch] = useState<'30sec' | '2min' | null>(null)
+  const pitchUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
+
+  useEffect(() => {
+    return () => { window.speechSynthesis.cancel() }
+  }, [])
+
+  const voiceParams: Record<VoiceStyle, { rate: number; pitch: number }> = {
+    'Confident Executive': { rate: 0.95, pitch: 0.9 },
+    'Conversational & Warm': { rate: 1.0, pitch: 1.1 },
+    'Analytical & Calm': { rate: 0.85, pitch: 0.95 },
+    'Energetic & Persuasive': { rate: 1.1, pitch: 1.15 },
+  }
+
+  const playPitch = (text: string, type: '30sec' | '2min') => {
+    if (playingPitch === type) {
+      window.speechSynthesis.cancel()
+      setPlayingPitch(null)
+      return
+    }
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    const params = voiceParams[selectedVoice]
+    utterance.rate = params.rate
+    utterance.pitch = params.pitch
+    utterance.onend = () => setPlayingPitch(null)
+    utterance.onerror = () => setPlayingPitch(null)
+    pitchUtteranceRef.current = utterance
+    setPlayingPitch(type)
+    window.speechSynthesis.speak(utterance)
+  }
 
   if (!story) return null
 
@@ -185,35 +216,46 @@ export function StoryDetailDialog({ story, open, onOpenChange, onGenerateContent
                 <h3 className="text-sm font-bold uppercase tracking-wide text-primary">
                   30-Second Pitch
                 </h3>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => copyToClipboard(generated.pitch30sec, '30sec')}
-                  className="gap-2"
-                >
-                  <AnimatePresence mode="wait">
-                    {copied30 ? (
-                      <motion.div
-                        key="check"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                      >
-                        <Check weight="bold" className="text-green-600" />
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="copy"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                      >
-                        <Copy />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  Copy
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => playPitch(generated.pitch30sec, '30sec')}
+                    className="gap-2"
+                  >
+                    {playingPitch === '30sec' ? <SpeakerSlash size={15} /> : <SpeakerHigh size={15} />}
+                    {playingPitch === '30sec' ? 'Stop' : 'Listen'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => copyToClipboard(generated.pitch30sec, '30sec')}
+                    className="gap-2"
+                  >
+                    <AnimatePresence mode="wait">
+                      {copied30 ? (
+                        <motion.div
+                          key="check"
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          exit={{ scale: 0 }}
+                        >
+                          <Check weight="bold" className="text-green-600" />
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="copy"
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          exit={{ scale: 0 }}
+                        >
+                          <Copy />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    Copy
+                  </Button>
+                </div>
               </div>
               <p className="text-base leading-relaxed">{generated.pitch30sec}</p>
             </div>
@@ -223,35 +265,46 @@ export function StoryDetailDialog({ story, open, onOpenChange, onGenerateContent
                 <h3 className="text-sm font-bold uppercase tracking-wide text-primary">
                   2-Minute Pitch
                 </h3>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => copyToClipboard(generated.pitch2min, '2min')}
-                  className="gap-2"
-                >
-                  <AnimatePresence mode="wait">
-                    {copied2min ? (
-                      <motion.div
-                        key="check"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                      >
-                        <Check weight="bold" className="text-green-600" />
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="copy"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                      >
-                        <Copy />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  Copy
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => playPitch(generated.pitch2min, '2min')}
+                    className="gap-2"
+                  >
+                    {playingPitch === '2min' ? <SpeakerSlash size={15} /> : <SpeakerHigh size={15} />}
+                    {playingPitch === '2min' ? 'Stop' : 'Listen'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => copyToClipboard(generated.pitch2min, '2min')}
+                    className="gap-2"
+                  >
+                    <AnimatePresence mode="wait">
+                      {copied2min ? (
+                        <motion.div
+                          key="check"
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          exit={{ scale: 0 }}
+                        >
+                          <Check weight="bold" className="text-green-600" />
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="copy"
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          exit={{ scale: 0 }}
+                        >
+                          <Copy />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                    Copy
+                  </Button>
+                </div>
               </div>
               <p className="text-base leading-relaxed whitespace-pre-line">{generated.pitch2min}</p>
             </div>

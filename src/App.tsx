@@ -6,9 +6,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
 import { VoiceNoteDialog } from '@/components/VoiceNoteDialog'
-import { VoiceButton } from '@/components/VoiceButton'
+import { StoryApprovalDialog } from '@/components/StoryApprovalDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
+import { StoryDetailPage } from '@/components/StoryDetailPage'
 import { IntakeScreen } from '@/components/IntakeScreen'
 import { OutputScreen } from '@/components/OutputScreen'
 import { S500OutputScreen } from '@/components/S500OutputScreen'
@@ -16,6 +17,7 @@ import { EMEAOutputScreen } from '@/components/EMEAOutputScreen'
 import {
   Story,
   StorySubmission,
+  GeneratedContent,
   AppData,
   MarketingContent,
   S500Content,
@@ -28,8 +30,8 @@ import {
   DEFAULT_LOCKS,
   DEFAULT_CONTENT,
 } from '@/lib/types'
-import { generateStoryContent, generateStoryId } from '@/lib/story-utils'
-import { generateContent, generateMarketingContent } from '@/lib/ai-utils'
+import { generateStoryId } from '@/lib/story-utils'
+import { generateContent, generateMarketingContent, generateS500Content, generateEMEAContent } from '@/lib/ai-utils'
 import { generateWordDocument, generatePowerPointPresentation, downloadBlob } from '@/lib/export-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
 import { addNetworkRailStory } from '@/lib/add-network-rail-story'
@@ -38,7 +40,7 @@ import { toast } from 'sonner'
 import copilotLogo from '@/assets/images/copilot-logo.svg'
 
 type SortType = 'newest' | 'mostViewed'
-type MainView = 'library' | 'output-generation'
+type MainView = 'library' | 'output-generation' | 'story-detail'
 type OutputScreen = 'intake' | 'output'
 
 function App() {
@@ -46,8 +48,9 @@ function App() {
   const [_stories, setStories] = useKV<Story[]>('customer-stories', [])
   const stories = _stories ?? []
   const [isSeeded, setIsSeeded] = useState(false)
-  const [formOpen, setFormOpen] = useState(false)
   const [voiceNoteOpen, setVoiceNoteOpen] = useState(false)
+  const [pendingSubmission, setPendingSubmission] = useState<StorySubmission | null>(null)
+  const [approvalOpen, setApprovalOpen] = useState(false)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -91,8 +94,15 @@ function App() {
   }, [isSeeded, setStories])
 
   // ─── Story Bank handlers ─────────────────────────────────
-  const handleSubmitStory = async (submission: StorySubmission) => {
-    const generated = await generateStoryContent(submission)
+  // Open the approval/review dialog instead of saving immediately
+  const handlePendingSubmission = async (submission: StorySubmission) => {
+    setPendingSubmission(submission)
+    setVoiceNoteOpen(false)
+    setApprovalOpen(true)
+  }
+
+  // Called by approval dialog after user approves
+  const handlePublishStory = (submission: StorySubmission, generated: GeneratedContent) => {
     const newStory: Story = {
       id: generateStoryId(),
       createdAt: Date.now(),
@@ -102,19 +112,20 @@ function App() {
       generated,
     }
     setStories((current = []) => [newStory, ...(current || [])])
-    toast.success('Story created successfully!')
+    setPendingSubmission(null)
+    toast.success('Story published successfully!')
   }
 
   const handleViewStory = (story: Story) => {
     setSelectedStory(story)
-    setDetailOpen(true)
+    setMainView('story-detail')
     setStories((current = []) =>
       (current || []).map((s) => (s.id === story.id ? { ...s, viewCount: s.viewCount + 1 } : s))
     )
   }
 
   // ─── Generate Content bridge (Story Bank → Generator) ───
-  const handleOpenGenerateContent = (story: Story) => {
+  const handleOpenGenerateContent = (story: Story, format: OutputFormat = 'marketing-slide', tone: Tone = 'Executive') => {
     const transcript = [
       story.submission.businessProblem,
       story.submission.currentApproach,
@@ -125,29 +136,59 @@ function App() {
       .filter(Boolean)
       .join('\n\n')
 
-    setAppData({
+    const newData = {
       ...DEFAULT_APP_DATA,
       customerName: story.submission.customer || story.submission.title,
+      customerLogo: story.submission.logoDataUrl || null,
       bvaName: story.submission.owningTeam,
+      submittedDate: new Date(story.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
+      submitterName: story.submission.submitterName || '',
+      industry: story.submission.industry || '',
       transcriptText: transcript,
       wordCount: transcript.trim().split(/\s+/).filter(w => w.length > 0).length,
-    })
-    setOutputScreen('intake')
-    setDetailOpen(false)
-    setMainView('output-generation')
+      outputFormat: format,
+      tone,
+    }
+
+    if (format === 'marketing-slide') {
+      // Use existing story content directly — no LLM call
+      const toBullets = (text: string): string[] => {
+        if (!text) return ['not enough information', '', '']
+        const sentences = text.match(/[^.!?\n]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) ?? [text]
+        const result = sentences.slice(0, 3)
+        while (result.length < 3) result.push('')
+        return result
+      }
+      const content: MarketingContent = {
+        title: story.submission.title,
+        summary: story.generated.marketingSummary || story.generated.pitch2min || story.generated.pitch30sec,
+        challenge: toBullets(story.submission.businessProblem),
+        solution: toBullets(story.submission.copilotSolution),
+        impact: toBullets(story.submission.impact),
+        nextSteps: toBullets(story.submission.scenario),
+      }
+      setAppData({ ...newData, content, locks: DEFAULT_LOCKS })
+      setOutputScreen('output')
+      setMainView('output-generation')
+    } else {
+      // S500 / EMEA — call LLM to answer format-specific questions
+      setAppData(newData)
+      generateWithParams(newData)
+    }
   }
 
-  // ─── Content Generator handlers ─────────────────────────
-  const handleGenerate = async () => {
-    if (!appData.transcriptText) return
+  // ─── Core generation logic (works with direct params, not stale state) ───
+  const generateWithParams = async (params: typeof DEFAULT_APP_DATA) => {
+    if (!params.transcriptText) return
     setIsGenerating(true)
     setOutputScreen('output')
+    setMainView('output-generation')
     try {
-      const content = await generateContent(appData.transcriptText, {
-        tone: appData.tone,
-        summaryLength: appData.summaryLength,
-        format: appData.outputFormat,
-        bvaName: appData.bvaName,
+      const content = await generateContent(params.transcriptText, {
+        tone: params.tone,
+        summaryLength: params.summaryLength,
+        format: params.outputFormat,
+        bvaName: params.bvaName,
       })
       setAppData((current = DEFAULT_APP_DATA) => ({ ...current, content, locks: DEFAULT_LOCKS }))
       toast.success('Content generated successfully!')
@@ -158,6 +199,12 @@ function App() {
     } finally {
       setIsGenerating(false)
     }
+  }
+
+  // ─── Content Generator handlers ─────────────────────────
+  const handleGenerate = async () => {
+    if (!appData.transcriptText) return
+    await generateWithParams(appData)
   }
 
   const handleRegenerateSection = async (section: keyof MarketingContent) => {
@@ -216,13 +263,53 @@ function App() {
     }
   }
 
+  const handleRegenerateAllFormat = async () => {
+    if (!appData.transcriptText) return
+    await generateWithParams(appData)
+  }
+
+  const handleRegenerateS500Section = async (section: keyof S500Content) => {
+    if (!appData.transcriptText) return
+    setIsGenerating(true)
+    try {
+      const full = await generateS500Content(appData.transcriptText)
+      setAppData((c = DEFAULT_APP_DATA) => ({
+        ...c,
+        content: { ...(c.content as S500Content), [section]: full[section] },
+      }))
+      toast.success('Section regenerated!')
+    } catch {
+      toast.error('Failed to regenerate section.')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const handleRegenerateEMEASection = async (section: keyof EMEAContent) => {
+    if (!appData.transcriptText) return
+    setIsGenerating(true)
+    try {
+      const full = await generateEMEAContent(appData.transcriptText)
+      setAppData((c = DEFAULT_APP_DATA) => ({
+        ...c,
+        content: { ...(c.content as EMEAContent), [section]: full[section] },
+      }))
+      toast.success('Section regenerated!')
+    } catch {
+      toast.error('Failed to regenerate section.')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
   const handleExportWord = async () => {
     if (!appData.content) return
     try {
       const blob = await generateWordDocument(
         appData.customerName,
         appData.customerLogo,
-        appData.bvaName,
+        appData.submitterName || '',
+        appData.submittedDate || '',
         appData.content,
         appData.outputFormat
       )
@@ -240,7 +327,8 @@ function App() {
       const blob = await generatePowerPointPresentation(
         appData.customerName,
         appData.customerLogo,
-        appData.bvaName,
+        appData.submitterName || '',
+        appData.submittedDate || '',
         appData.content,
         appData.outputFormat
       )
@@ -253,30 +341,39 @@ function App() {
   }
 
   // ─── Content Generator screens ──────────────────────────
+  if (mainView === 'story-detail' && selectedStory) {
+    return (
+      <>
+        <StoryDetailPage
+          story={selectedStory}
+          onBack={() => setMainView('library')}
+          onGenerate={(format, tone) => handleOpenGenerateContent(selectedStory, format, tone)}
+        />
+        <Toaster />
+      </>
+    )
+  }
+
   if (mainView === 'output-generation') {
-    const backToLibrary = () => {
-      setMainView('library')
+    const backFromOutput = () => {
+      if (selectedStory) {
+        setMainView('story-detail')
+      } else {
+        setMainView('library')
+      }
       setOutputScreen('intake')
     }
 
-    if (outputScreen === 'intake' || !appData.content) {
+    if (!appData.content) {
       return (
         <>
-          <IntakeScreen
-            customerName={appData.customerName}
-            customerLogo={appData.customerLogo}
-            bvaName={appData.bvaName}
-            transcriptText={appData.transcriptText}
-            wordCount={appData.wordCount}
-            outputFormat={appData.outputFormat}
-            onCustomerNameChange={(name) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, customerName: name }))}
-            onCustomerLogoChange={(logo) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, customerLogo: logo }))}
-            onBvaNameChange={(name) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, bvaName: name }))}
-            onTranscriptChange={(text, wordCount) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, transcriptText: text, wordCount }))}
-            onOutputFormatChange={(format) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, outputFormat: format }))}
-            onGenerate={handleGenerate}
-            onBackToLibrary={backToLibrary}
-          />
+          <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+            <svg className="animate-spin h-10 w-10 text-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+            </svg>
+            <p className="text-muted-foreground text-sm">Generating content…</p>
+          </div>
           <Toaster />
         </>
       )
@@ -288,12 +385,20 @@ function App() {
           <S500OutputScreen
             customerName={appData.customerName}
             customerLogo={appData.customerLogo}
+            submittedBy={appData.bvaName}
+            submitterName={appData.submitterName || ''}
+            submittedDate={appData.submittedDate || ''}
+            industry={appData.industry || ''}
             content={appData.content as S500Content}
+            tone={appData.tone}
             isGenerating={isGenerating}
             onContentChange={(content) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, content }))}
+            onToneChange={(tone: Tone) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, tone }))}
+            onRegenerateAll={handleRegenerateAllFormat}
+            onRegenerateSection={handleRegenerateS500Section}
             onExportWord={handleExportWord}
             onExportPowerPoint={handleExportPowerPoint}
-            onBack={() => setOutputScreen('intake')}
+            onBack={backFromOutput}
           />
         </>
       )
@@ -305,12 +410,20 @@ function App() {
           <EMEAOutputScreen
             customerName={appData.customerName}
             customerLogo={appData.customerLogo}
+            submittedBy={appData.bvaName}
+            submitterName={appData.submitterName || ''}
+            submittedDate={appData.submittedDate || ''}
+            industry={appData.industry || ''}
             content={appData.content as EMEAContent}
+            tone={appData.tone}
             isGenerating={isGenerating}
             onContentChange={(content) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, content }))}
+            onToneChange={(tone: Tone) => setAppData((c = DEFAULT_APP_DATA) => ({ ...c, tone }))}
+            onRegenerateAll={handleRegenerateAllFormat}
+            onRegenerateSection={handleRegenerateEMEASection}
             onExportWord={handleExportWord}
             onExportPowerPoint={handleExportPowerPoint}
-            onBack={() => setOutputScreen('intake')}
+            onBack={backFromOutput}
           />
           <Toaster />
         </>
@@ -322,6 +435,10 @@ function App() {
         <OutputScreen
           customerName={appData.customerName}
           customerLogo={appData.customerLogo}
+          submittedBy={appData.bvaName}
+          submitterName={appData.submitterName || ''}
+          submittedDate={appData.submittedDate || ''}
+          industry={appData.industry || ''}
           content={appData.content as MarketingContent}
           tone={appData.tone}
           summaryLength={appData.summaryLength}
@@ -337,7 +454,7 @@ function App() {
           onRegenerateAll={handleRegenerateAll}
           onExportWord={handleExportWord}
           onExportPowerPoint={handleExportPowerPoint}
-          onBack={() => setOutputScreen('intake')}
+          onBack={backFromOutput}
         />
         <Toaster />
       </>
@@ -424,8 +541,7 @@ function App() {
             />
           </div>
           <div className="flex gap-3">
-            <VoiceButton onClick={() => setVoiceNoteOpen(true)} />
-            <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2">
+            <Button onClick={() => setVoiceNoteOpen(true)} size="lg" className="gap-2">
               <Plus weight="bold" />
               Submit New Story
             </Button>
@@ -538,12 +654,17 @@ function App() {
         )}
       </div>
 
-      <StoryFormDialog open={formOpen} onOpenChange={setFormOpen} onSubmit={handleSubmitStory} />
-
       <VoiceNoteDialog
         open={voiceNoteOpen}
         onOpenChange={setVoiceNoteOpen}
-        onSubmit={handleSubmitStory}
+        onSubmit={handlePendingSubmission}
+      />
+
+      <StoryApprovalDialog
+        open={approvalOpen}
+        onOpenChange={setApprovalOpen}
+        submission={pendingSubmission}
+        onPublish={handlePublishStory}
       />
 
       <StoryDetailDialog

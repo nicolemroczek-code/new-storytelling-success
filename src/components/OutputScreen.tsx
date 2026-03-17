@@ -13,20 +13,26 @@ import { Separator } from '@/components/ui/separator'
 import {
   Sparkle,
   Copy,
-  FileDoc,
   FilePpt,
   LockSimple,
   LockSimpleOpen,
   ArrowLeft,
+  MicrosoftWordLogo,
 } from '@phosphor-icons/react'
-import type { MarketingContent, Tone, SummaryLength, SectionLocks } from '@/lib/types'
+import type { MarketingContent, Tone, SummaryLength, SectionLocks, OwningTeam } from '@/lib/types'
 import { EditableField } from './EditableField'
 import { EditableBulletList } from './EditableBulletList'
+import { getTeamColors } from '@/lib/team-colors'
+import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
 interface OutputScreenProps {
   customerName: string
   customerLogo: string | null
+  submittedBy?: string
+  submitterName?: string
+  submittedDate?: string
+  industry?: string
   content: MarketingContent
   tone: Tone
   summaryLength: SummaryLength
@@ -46,6 +52,10 @@ interface OutputScreenProps {
 export function OutputScreen({
   customerName,
   customerLogo,
+  submittedBy,
+  submitterName,
+  submittedDate,
+  industry,
   content,
   tone,
   summaryLength,
@@ -90,44 +100,54 @@ ${content.nextSteps.map((item, i) => `${i + 1}. ${item}`).join('\n')}`
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={onBack} className="gap-2">
-            <ArrowLeft size={16} />
-            Back to Intake
-          </Button>
-          
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 md:px-6 py-6 max-w-5xl space-y-6">
+        {/* Back button */}
+        <Button variant="ghost" size="sm" onClick={onBack} className="gap-2">
+          <ArrowLeft size={16} weight="bold" />
+          Back
+        </Button>
+
+        {/* Header: company name left, logo right */}
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Customer</p>
+            <h2 className="text-2xl md:text-3xl font-bold leading-tight">{customerName}</h2>
+            {(submittedBy || industry) && (
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {submittedBy && (() => { const tc = getTeamColors(submittedBy as OwningTeam); return <Badge className={cn('font-medium', tc.badge, tc.badgeText)}>{submittedBy}</Badge> })()}
+                {industry && <Badge variant="secondary">{industry}</Badge>}
+              </div>
+            )}
+          </div>
+          {customerLogo && (
+            <img src={customerLogo} alt={`${customerName} logo`} className="h-24 w-24 object-contain rounded shrink-0" />
+          )}
+        </div>
+
+        {/* Meta row + export buttons */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground flex-1">
+            {submitterName && <span><strong>Submitted by:</strong> {submitterName}</span>}
+            {submittedDate && <span>{submittedDate}</span>}
+          </div>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onExportWord}
-              disabled={isGenerating}
-              className="gap-2"
-            >
-              <FileDoc size={16} />
+            <Button variant="outline" size="sm" onClick={onExportWord} disabled={isGenerating} className="gap-1.5 text-xs">
+              <MicrosoftWordLogo size={14} weight="fill" className="text-blue-600" />
               Export Word
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onExportPowerPoint}
-              disabled={isGenerating}
-              className="gap-2"
-            >
-              <FilePpt size={16} />
+            <Button variant="outline" size="sm" onClick={onExportPowerPoint} disabled={isGenerating} className="gap-1.5 text-xs">
+              <FilePpt size={14} weight="fill" className="text-orange-500" />
               Export PowerPoint
             </Button>
           </div>
         </div>
 
+        {/* Format title + controls */}
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold">Marketing Content</h1>
-            <p className="text-sm text-muted-foreground">
-              Click any field to edit • Lock sections to prevent regeneration
-            </p>
+          <div className="space-y-1">
+            <h1 className="text-xl font-semibold">Marketing Content</h1>
+            <p className="text-sm text-muted-foreground">Click any field to edit • Lock sections to prevent regeneration</p>
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -140,6 +160,7 @@ ${content.nextSteps.map((item, i) => `${i + 1}. ${item}`).join('\n')}`
                 <SelectContent>
                   <SelectItem value="Executive">Executive</SelectItem>
                   <SelectItem value="Marketing">Marketing</SelectItem>
+                  <SelectItem value="Conversational">Conversational</SelectItem>
                   <SelectItem value="Technical">Technical</SelectItem>
                   <SelectItem value="Neutral">Neutral</SelectItem>
                 </SelectContent>
@@ -178,19 +199,6 @@ ${content.nextSteps.map((item, i) => `${i + 1}. ${item}`).join('\n')}`
         </div>
 
         <Card className="p-6 md:p-8 space-y-6">
-          <div className="space-y-4">
-            <h2 className="text-2xl font-semibold">{customerName}</h2>
-            {customerLogo && (
-              <img
-                src={customerLogo}
-                alt={`${customerName} logo`}
-                className="h-16 w-auto object-contain"
-              />
-            )}
-          </div>
-
-          <Separator />
-
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

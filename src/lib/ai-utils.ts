@@ -29,6 +29,7 @@ export async function generateMarketingContent(
     Marketing: 'marketing (compelling, benefit-focused, engaging)',
     Technical: 'technical (precise, detailed, implementation-focused)',
     Neutral: 'neutral (balanced, factual, straightforward)',
+    Conversational: 'conversational (warm, natural, human — sounds like a trusted colleague sharing an insight)',
   }
 
   const lengthDescriptions = {
@@ -91,6 +92,7 @@ export async function regenerateSection(
     Marketing: 'marketing (compelling, benefit-focused, engaging)',
     Technical: 'technical (precise, detailed, implementation-focused)',
     Neutral: 'neutral (balanced, factual, straightforward)',
+    Conversational: 'conversational (warm, natural, human — sounds like a trusted colleague sharing an insight)',
   }
 
   const lengthDescriptions = {

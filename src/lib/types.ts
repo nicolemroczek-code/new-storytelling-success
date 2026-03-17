@@ -18,6 +18,8 @@ export type VoiceStyle =
 export interface StorySubmission {
   title: string
   customer: string
+  logoDataUrl?: string
+  submitterName?: string
   industry: string
   scenario: string
   businessProblem: string
@@ -41,6 +43,7 @@ export interface GeneratedContent {
   pitch30sec: string
   pitch2min: string
   tags: string[]
+  marketingSummary?: string
   audioPitchText?: string
   audioPitchUrl?: string
 }
@@ -58,7 +61,7 @@ export interface Story {
 // Content Generator types (from Transcript to Story)
 // ─────────────────────────────────────────────
 
-export type Tone = 'Executive' | 'Marketing' | 'Technical' | 'Neutral'
+export type Tone = 'Executive' | 'Marketing' | 'Technical' | 'Neutral' | 'Conversational'
 export type SummaryLength = 'Tight' | 'Expanded'
 export type OutputFormat = 'marketing-slide' | 's500-nomination' | 'emea-advocacy'
 
@@ -108,6 +111,9 @@ export interface AppData {
   customerName: string
   customerLogo: string | null
   bvaName: string
+  submittedDate?: string
+  submitterName?: string
+  industry?: string
   transcriptText: string
   wordCount: number
   outputFormat: OutputFormat
@@ -147,6 +153,9 @@ export const DEFAULT_APP_DATA: AppData = {
   customerName: '',
   customerLogo: null,
   bvaName: '',
+  submittedDate: '',
+  submitterName: '',
+  industry: '',
   transcriptText: '',
   wordCount: 0,
   outputFormat: 'marketing-slide',
