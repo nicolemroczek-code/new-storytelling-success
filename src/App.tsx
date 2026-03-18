@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Toaster } from '@/components/ui/sonner'
 import { StoryFormDialog } from '@/components/StoryFormDialog'
 import { VoiceNoteDialog } from '@/components/VoiceNoteDialog'
+import type { InputMethod } from '@/components/VoiceNoteDialog'
 import { StoryApprovalDialog } from '@/components/StoryApprovalDialog'
 import { StoryCard } from '@/components/StoryCard'
 import { StoryDetailDialog } from '@/components/StoryDetailDialog'
@@ -35,7 +36,7 @@ import { generateContent, generateMarketingContent, generateS500Content, generat
 import { generateWordDocument, generatePowerPointPresentation, downloadBlob } from '@/lib/export-utils'
 import { seedStoryIfNeeded } from '@/lib/seed-story'
 import { addNetworkRailStory } from '@/lib/add-network-rail-story'
-import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info } from '@phosphor-icons/react'
+import { Plus, MagnifyingGlass, Funnel, Clock, Eye, Info, Microphone, TextT, Upload } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import copilotLogo from '@/assets/images/copilot-logo.svg'
 
@@ -49,6 +50,7 @@ function App() {
   const stories = _stories ?? []
   const [isSeeded, setIsSeeded] = useState(false)
   const [voiceNoteOpen, setVoiceNoteOpen] = useState(false)
+  const [voiceNoteInputMethod, setVoiceNoteInputMethod] = useState<InputMethod>('none')
   const [pendingSubmission, setPendingSubmission] = useState<StorySubmission | null>(null)
   const [approvalOpen, setApprovalOpen] = useState(false)
   const [selectedStory, setSelectedStory] = useState<Story | null>(null)
@@ -118,10 +120,15 @@ function App() {
 
   const handleViewStory = (story: Story) => {
     setSelectedStory(story)
-    setMainView('story-detail')
+    setDetailOpen(true)
     setStories((current = []) =>
       (current || []).map((s) => (s.id === story.id ? { ...s, viewCount: s.viewCount + 1 } : s))
     )
+  }
+
+  const handleViewExecutiveSummary = (story: Story) => {
+    setSelectedStory(story)
+    setMainView('story-detail')
   }
 
   // ─── Generate Content bridge (Story Bank → Generator) ───
@@ -540,10 +547,30 @@ function App() {
               className="pl-10"
             />
           </div>
-          <div className="flex gap-3">
-            <Button onClick={() => setVoiceNoteOpen(true)} size="lg" className="gap-2">
-              <Plus weight="bold" />
-              Submit New Story
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => { setVoiceNoteInputMethod('voice'); setVoiceNoteOpen(true) }}
+              size="lg"
+              className="gap-2 bg-violet-600 hover:bg-violet-700 text-white border-0"
+            >
+              <Microphone weight="bold" />
+              +Story with Audio
+            </Button>
+            <Button
+              onClick={() => { setVoiceNoteInputMethod('textbox'); setVoiceNoteOpen(true) }}
+              size="lg"
+              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-0"
+            >
+              <TextT weight="bold" />
+              +Story with Text
+            </Button>
+            <Button
+              onClick={() => { setVoiceNoteInputMethod('document'); setVoiceNoteOpen(true) }}
+              size="lg"
+              className="gap-2 bg-amber-500 hover:bg-amber-600 text-white border-0"
+            >
+              <Upload weight="bold" />
+              +Story with Upload
             </Button>
           </div>
         </div>
@@ -619,7 +646,7 @@ function App() {
                 </div>
                 <h3 className="text-2xl font-semibold">No stories yet</h3>
                 <p className="text-muted-foreground">Add the first Copilot customer anecdote.</p>
-                <Button onClick={() => setFormOpen(true)} size="lg" className="gap-2 mt-4">
+                <Button onClick={() => { setVoiceNoteInputMethod('none'); setVoiceNoteOpen(true) }} size="lg" className="gap-2 mt-4">
                   <Plus weight="bold" />
                   Add Story
                 </Button>
@@ -658,6 +685,7 @@ function App() {
         open={voiceNoteOpen}
         onOpenChange={setVoiceNoteOpen}
         onSubmit={handlePendingSubmission}
+        defaultInputMethod={voiceNoteInputMethod}
       />
 
       <StoryApprovalDialog
@@ -671,7 +699,7 @@ function App() {
         story={selectedStory}
         open={detailOpen}
         onOpenChange={setDetailOpen}
-        onGenerateContent={handleOpenGenerateContent}
+        onViewExecutiveSummary={handleViewExecutiveSummary}
       />
     </div>
   )

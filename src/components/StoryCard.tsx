@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Story } from '@/lib/types'
 import { formatDate } from '@/lib/story-utils'
 import { getTeamColors } from '@/lib/team-colors'
+import { AudioPitchPlayer } from '@/components/AudioPitchPlayer'
 import { Eye, User } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -54,6 +55,11 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
             >
               {submission.customer || submission.title}
             </h3>
+            {submission.title && submission.customer && (
+              <p className="text-xs font-medium leading-tight truncate mt-0.5" style={{ color: 'oklch(0.40 0.02 280)' }}>
+                {submission.title}
+              </p>
+            )}
             {submission.submitterName && (
               <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                 <User size={11} />
@@ -78,7 +84,7 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
           </Badge>
         </div>
 
-        {/* 3 lines of background / business problem */}
+        {/* 30-second pitch highlight */}
         <p
           className="text-sm leading-snug flex-1 overflow-hidden mb-2"
           style={{
@@ -91,18 +97,21 @@ export function StoryCard({ story, onClick }: StoryCardProps) {
             color: 'oklch(0.45 0.01 280)',
           }}
         >
-          {submission.businessProblem || submission.currentApproach || ''}
+          {story.generated.pitch30sec || submission.businessProblem || ''}
         </p>
 
-        {/* Footer: date + views */}
+        {/* Footer: date + views + listen */}
         <div
           className="flex items-center justify-between text-[10px] pt-2 border-t border-border flex-shrink-0"
           style={{ color: 'oklch(0.50 0.02 280)' }}
         >
           <span>{formatDate(createdAt)}</span>
-          <div className="flex items-center gap-1">
-            <Eye size={12} />
-            <span>{viewCount} {viewCount === 1 ? 'view' : 'views'}</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <Eye size={12} />
+              <span>{viewCount} {viewCount === 1 ? 'view' : 'views'}</span>
+            </div>
+            <AudioPitchPlayer story={story} variant="card" />
           </div>
         </div>
 

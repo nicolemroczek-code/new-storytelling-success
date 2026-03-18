@@ -19,12 +19,13 @@ interface VoiceNoteDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (submission: StorySubmission) => Promise<void>
+  defaultInputMethod?: InputMethod
 }
 
-type InputMethod = 'none' | 'textbox' | 'voice' | 'document'
+export type InputMethod = 'none' | 'textbox' | 'voice' | 'document'
 type RecordingState = 'idle' | 'recording' | 'stopped' | 'uploaded'
 
-export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialogProps) {
+export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMethod }: VoiceNoteDialogProps) {
   // Required fields
   const [customerName, setCustomerName] = useState<string>('')
   const [industry, setIndustry] = useState<string>('')
@@ -73,6 +74,8 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
   useEffect(() => {
     if (!open) {
       resetState()
+    } else if (defaultInputMethod && defaultInputMethod !== 'none') {
+      setInputMethod(defaultInputMethod)
     }
   }, [open])
 
@@ -464,8 +467,8 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh]">
-        <DialogHeader>
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle className="text-2xl flex items-center gap-2">
             <Microphone className="text-accent" weight="fill" />
             Add Story
@@ -475,8 +478,8 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
-          <div className="space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-2">
+          <div className="space-y-6 py-2">
 
             {/* ── Required fields ─────────────────────────────────────────── */}
             <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
@@ -543,32 +546,32 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
               <>
                 <div className="space-y-3">
                   <p className="text-sm font-semibold">How would you like to add your story?</p>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setInputMethod('textbox')}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors text-sm font-medium
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors text-xs font-medium
                         ${inputMethod === 'textbox' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}
                     >
-                      <TextT size={28} weight={inputMethod === 'textbox' ? 'fill' : 'regular'} />
+                      <TextT size={22} weight={inputMethod === 'textbox' ? 'fill' : 'regular'} />
                       Textbox Entry
                     </button>
                     <button
                       type="button"
                       onClick={() => { setInputMethod('voice'); setRecordingState('idle') }}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors text-sm font-medium
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors text-xs font-medium
                         ${inputMethod === 'voice' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}
                     >
-                      <Microphone size={28} weight={inputMethod === 'voice' ? 'fill' : 'regular'} />
+                      <Microphone size={22} weight={inputMethod === 'voice' ? 'fill' : 'regular'} />
                       Voice Recording
                     </button>
                     <button
                       type="button"
                       onClick={() => setInputMethod('document')}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors text-sm font-medium
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors text-xs font-medium
                         ${inputMethod === 'document' ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}
                     >
-                      <FileText size={28} weight={inputMethod === 'document' ? 'fill' : 'regular'} />
+                      <FileText size={22} weight={inputMethod === 'document' ? 'fill' : 'regular'} />
                       Document Upload
                     </button>
                   </div>
@@ -706,7 +709,7 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
                       <Info className="h-4 w-4 text-accent" />
                       <AlertTitle className="text-accent font-semibold">Document Upload</AlertTitle>
                       <AlertDescription className="text-sm">
-                        Upload a transcript or notes document. Accepted formats: <strong>.docx</strong>, <strong>.txt</strong>, <strong>.mp3</strong>, <strong>.wav</strong>, <strong>.webm</strong>, <strong>.m4a</strong>
+                        Upload a transcript or notes document. Accepted formats: <span className="whitespace-nowrap"><strong>.docx</strong>, <strong>.txt</strong></span>
                       </AlertDescription>
                     </Alert>
 
@@ -717,7 +720,7 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
                         className="w-full gap-2 h-16 text-base"
                         onClick={() => docInputRef.current?.click()}
                       >
-                        <Upload size={20} />Upload Document or Audio File
+                        <Upload size={20} />Upload Document (.docx or .txt)
                       </Button>
                     ) : (
                       <div className="flex items-center justify-between p-4 bg-primary/10 border border-primary/20 rounded-lg">
@@ -733,7 +736,7 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
                       </div>
                     )}
 
-                    <input ref={docInputRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,text/plain,audio/mpeg,audio/wav,audio/webm,audio/mp4,audio/ogg,audio/m4a" onChange={handleDocumentUpload} className="hidden" />
+                    <input ref={docInputRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,text/plain" onChange={handleDocumentUpload} className="hidden" />
 
                     {recordingState === 'uploaded' && audioDataUrl && (
                       <div className="space-y-2">
@@ -751,8 +754,8 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
                           value={transcript}
                           onChange={(e) => setTranscript(e.target.value)}
                           placeholder="Paste or type the transcript here..."
-                          rows={10}
-                          className="font-mono text-sm"
+                          className="font-mono text-sm resize-none break-words whitespace-pre-wrap"
+                          style={{ minHeight: '120px', maxHeight: '220px', overflowY: 'auto' }}
                         />
                         <p className="text-xs text-muted-foreground">Review and edit the content before generating the story.</p>
                         {renderFooter(generateStoryFromTranscript, canSubmitVoiceDoc, 'Generate Story')}
@@ -773,7 +776,7 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit }: VoiceNoteDialo
               <p className="text-xs text-muted-foreground text-center">Fill in the required fields above to continue.</p>
             )}
           </div>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   )
