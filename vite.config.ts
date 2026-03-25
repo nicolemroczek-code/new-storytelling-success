@@ -66,12 +66,14 @@ export default defineConfig(({ mode }) => {
               res.setHeader('Content-Type', 'application/json')
 
               if (!azureRes.ok) {
+                console.error('[transcribe-proxy] Azure error:', data)
                 res.statusCode = azureRes.status
                 res.end(JSON.stringify({ error: data.error?.message || `Azure ${azureRes.status}` }))
               } else if (data.RecognitionStatus === 'Success' && data.DisplayText) {
                 res.end(JSON.stringify({ transcript: data.DisplayText }))
               } else {
                 // No speech detected — return empty string (not an error)
+                console.warn('[transcribe-proxy] Azure recognition status:', data.RecognitionStatus, data)
                 res.end(JSON.stringify({ transcript: '' }))
               }
             } catch (err: any) {

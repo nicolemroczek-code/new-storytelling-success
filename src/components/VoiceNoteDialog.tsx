@@ -116,6 +116,45 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMeth
     }
   }
 
+  // Convert any audio blob to WAV (PCM 16-bit mono 16 kHz) for reliable Azure STT
+  const blobToWav = async (blob: Blob): Promise<Blob> => {
+    const arrayBuffer = await blob.arrayBuffer()
+    const audioCtx = new AudioContext()
+    const decoded = await audioCtx.decodeAudioData(arrayBuffer)
+    await audioCtx.close()
+
+    const targetSampleRate = 16000
+    const offlineCtx = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetSampleRate), targetSampleRate)
+    const source = offlineCtx.createBufferSource()
+    source.buffer = decoded
+    source.connect(offlineCtx.destination)
+    source.start(0)
+    const resampled = await offlineCtx.startRendering()
+
+    const pcm = resampled.getChannelData(0)
+    const int16 = new Int16Array(pcm.length)
+    for (let i = 0; i < pcm.length; i++) {
+      int16[i] = Math.max(-32768, Math.min(32767, Math.round(pcm[i] * 32767)))
+    }
+    const wavHeader = new ArrayBuffer(44)
+    const view = new DataView(wavHeader)
+    const writeStr = (offset: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)) }
+    writeStr(0, 'RIFF')
+    view.setUint32(4, 36 + int16.byteLength, true)
+    writeStr(8, 'WAVE')
+    writeStr(12, 'fmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)        // PCM
+    view.setUint16(22, 1, true)        // mono
+    view.setUint32(24, targetSampleRate, true)
+    view.setUint32(28, targetSampleRate * 2, true)
+    view.setUint16(32, 2, true)
+    view.setUint16(34, 16, true)
+    writeStr(36, 'data')
+    view.setUint32(40, int16.byteLength, true)
+    return new Blob([wavHeader, int16.buffer], { type: 'audio/wav' })
+  }
+
   const transcribeBlob = async (blob: Blob) => {
     transcribeAbortRef.current?.abort()
     const controller = new AbortController()
@@ -123,10 +162,11 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMeth
 
     setIsTranscribing(true)
     try {
+      const wavBlob = await blobToWav(blob)
       const res = await fetch('/api/transcribe', {
         method: 'POST',
-        headers: { 'Content-Type': 'audio/webm' },
-        body: blob,
+        headers: { 'Content-Type': 'audio/wav' },
+        body: wavBlob,
         signal: controller.signal,
       })
       const data = await res.json() as { transcript?: string; error?: string }
@@ -152,7 +192,12 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMeth
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mediaRecorder = new MediaRecorder(stream)
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+          ? 'audio/ogg;codecs=opus'
+          : 'audio/webm'
+      const mediaRecorder = new MediaRecorder(stream, { mimeType })
       mediaRecorderRef.current = mediaRecorder
       audioChunksRef.current = []
 
@@ -161,7 +206,7 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMeth
       }
 
       mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType || 'audio/webm;codecs=opus' })
         audioBlobRef.current = audioBlob
         const reader = new FileReader()
         reader.readAsDataURL(audioBlob)
