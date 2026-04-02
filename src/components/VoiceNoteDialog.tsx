@@ -169,6 +169,11 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMeth
         body: wavBlob,
         signal: controller.signal,
       })
+      // If endpoint doesn't exist (e.g. running in Spark), fall back silently
+      if (res.status === 404) {
+        toast.info('Auto-transcription is not available — please type your transcript manually.')
+        return
+      }
       const data = await res.json() as { transcript?: string; error?: string }
       if (data.error === 'not_configured') {
         // Key not set yet — silent fallback, user can type manually
@@ -181,8 +186,8 @@ export function VoiceNoteDialog({ open, onOpenChange, onSubmit, defaultInputMeth
       }
     } catch (err: any) {
       if (err.name !== 'AbortError') {
-        toast.error('Could not reach the transcription service — please type manually.')
-        console.error('[transcribe]', err)
+        // Transcription server not available — silent fallback
+        toast.info('Auto-transcription is not available — please type your transcript manually.')
       }
     } finally {
       setIsTranscribing(false)
