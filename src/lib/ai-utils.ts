@@ -1,4 +1,5 @@
 import type { Tone, SummaryLength, MarketingContent, S500Content, EMEAContent, OutputFormat, ContentOutput } from './types'
+import { callLLM } from './spark-compat'
 
 interface GenerationOptions {
   tone: Tone
@@ -37,7 +38,7 @@ export async function generateMarketingContent(
     Expanded: '3-4 sentences',
   }
 
-  const prompt = window.spark.llmPrompt`You are an expert marketing content generator. Your task is to analyze a customer transcript and extract structured marketing content.
+  const prompt = `You are an expert marketing content generator. Your task is to analyze a customer transcript and extract structured marketing content.
 
 CRITICAL RULES:
 1. Use ONLY information explicitly stated in the transcript
@@ -69,7 +70,7 @@ Remember:
 - Use "not enough information" when transcript lacks details
 - Be faithful to the transcript content`
 
-  const response = await window.spark.llm(prompt, 'gpt-4o', true)
+  const response = await callLLM(prompt, 'gpt-4o', true)
   const parsed = JSON.parse(response)
 
   return {
@@ -103,7 +104,7 @@ export async function regenerateSection(
   let prompt: string
 
   if (sectionName === 'title') {
-    prompt = window.spark.llmPrompt`Analyze this customer transcript and generate a 5-word marketing title that captures the essence.
+    prompt = `Analyze this customer transcript and generate a 5-word marketing title that captures the essence.
 
 Use a ${toneDescriptions[options.tone]} tone.
 The title must be EXACTLY 5 words.
@@ -114,12 +115,12 @@ ${transcript}
 
 Return only the 5-word title, nothing else.`
     
-    const response = await window.spark.llm(prompt, 'gpt-4o')
+    const response = await callLLM(prompt, 'gpt-4o')
     return response.trim()
   }
 
   if (sectionName === 'summary') {
-    prompt = window.spark.llmPrompt`Analyze this customer transcript and generate a summary.
+    prompt = `Analyze this customer transcript and generate a summary.
 
 Use a ${toneDescriptions[options.tone]} tone.
 Length: ${lengthDescriptions[options.summaryLength]}
@@ -130,7 +131,7 @@ ${transcript}
 
 Return only the summary, nothing else.`
 
-    const response = await window.spark.llm(prompt, 'gpt-4o')
+    const response = await callLLM(prompt, 'gpt-4o')
     return response.trim()
   }
 
@@ -141,7 +142,7 @@ Return only the summary, nothing else.`
     nextSteps: 'List 3 next steps or future plans. If not mentioned in transcript, use "not enough information".',
   }
 
-  prompt = window.spark.llmPrompt`Analyze this customer transcript and extract information for the "${sectionName}" section.
+  prompt = `Analyze this customer transcript and extract information for the "${sectionName}" section.
 
 ${sectionInstructions[sectionName as keyof typeof sectionInstructions]}
 
@@ -156,13 +157,13 @@ Return as valid JSON object with a single property called "bullets" that contain
   "bullets": ["First bullet", "Second bullet", "Third bullet"]
 }`
 
-  const response = await window.spark.llm(prompt, 'gpt-4o', true)
+  const response = await callLLM(prompt, 'gpt-4o', true)
   const parsed = JSON.parse(response)
   return parsed.bullets || ['not enough information', 'not enough information', 'not enough information']
 }
 
 export async function generateS500Content(transcript: string): Promise<S500Content> {
-  const prompt = window.spark.llmPrompt`You are an expert at analyzing customer transcripts for S500 Copilot nomination forms. Your task is to extract specific information.
+  const prompt = `You are an expert at analyzing customer transcripts for S500 Copilot nomination forms. Your task is to extract specific information.
 
 CRITICAL RULES:
 1. Use ONLY information explicitly stated in the transcript
@@ -191,7 +192,7 @@ OUTPUT FORMAT (return as valid JSON):
 
 For any question where the transcript lacks sufficient information, use "Not enough information provided" as the response.`
 
-  const response = await window.spark.llm(prompt, 'gpt-4o', true)
+  const response = await callLLM(prompt, 'gpt-4o', true)
   const parsed = JSON.parse(response)
 
   return {
@@ -203,7 +204,7 @@ For any question where the transcript lacks sufficient information, use "Not eno
 }
 
 export async function generateEMEAContent(transcript: string): Promise<EMEAContent> {
-  const prompt = window.spark.llmPrompt`You are an expert at analyzing customer transcripts for EMEA Advocacy nomination forms. Your task is to extract specific information.
+  const prompt = `You are an expert at analyzing customer transcripts for EMEA Advocacy nomination forms. Your task is to extract specific information.
 
 CRITICAL RULES:
 1. Use ONLY information explicitly stated in the transcript
@@ -235,7 +236,7 @@ OUTPUT FORMAT (return as valid JSON):
 
 For any section where the transcript lacks sufficient information, use "Not enough information provided" as the response.`
 
-  const response = await window.spark.llm(prompt, 'gpt-4o', true)
+  const response = await callLLM(prompt, 'gpt-4o', true)
   const parsed = JSON.parse(response)
 
   return {

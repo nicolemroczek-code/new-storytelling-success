@@ -1,7 +1,8 @@
 import { Story } from './types'
+import { sparkKV } from './spark-compat'
 
 export async function seedStoryIfNeeded() {
-  const existingStories = await window.spark.kv.get<Story[]>('customer-stories')
+  const existingStories = await sparkKV.get<Story[]>('customer-stories')
   
   if (existingStories && existingStories.length > 0) {
     return true
@@ -82,6 +83,6 @@ export async function seedStoryIfNeeded() {
     }
   ]
 
-  await window.spark.kv.set('customer-stories', realStories)
+  await sparkKV.set('customer-stories', realStories)
   return true
 }

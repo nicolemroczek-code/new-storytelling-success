@@ -1,7 +1,8 @@
 import { StorySubmission, GeneratedContent, OwningTeam, MaturityStage } from './types'
+import { callLLM } from './spark-compat'
 
 export async function generateStoryContent(submission: StorySubmission): Promise<GeneratedContent> {
-  const prompt = window.spark.llmPrompt`You are a professional consultant helping craft compelling customer stories for the Copilot Growth team. 
+  const prompt = `You are a professional consultant helping craft compelling customer stories for the Copilot Growth team. 
 
 Given the following structured customer story, generate pitch content:
 
@@ -42,7 +43,7 @@ TAGGING GUIDELINES:
 - Be specific and concrete, using details from the submission
 - Maintain professional tone appropriate for internal Microsoft communications`
 
-  const response = await window.spark.llm(prompt, 'gpt-4o', true)
+  const response = await callLLM(prompt, 'gpt-4o', true)
   const generated = JSON.parse(response) as GeneratedContent
   
   return generated
@@ -101,59 +102,70 @@ export async function generateApprovalContent(submission: StorySubmission): Prom
   }
 
   const safeJSON = (raw: string): Record<string, unknown> => {
-    const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+    // Strip markdown code fences
+    let cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+    // If there's any preamble text before the JSON object, extract the first {...} block
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/)
+    if (jsonMatch) cleaned = jsonMatch[0]
     return JSON.parse(cleaned)
   }
 
   const section = (val: unknown) =>
     typeof val === 'string' && val.trim() ? val.trim() : NOT_ENOUGH
 
+  // Truncate large transcripts so the prompt stays within token limits.
+  // ~6000 chars ≈ 1500 words — enough context without risking a truncated response.
+  const MAX_SOURCE_CHARS = 6000
+  const truncatedSourceData = sourceData.length > MAX_SOURCE_CHARS
+    ? sourceData.slice(0, MAX_SOURCE_CHARS) + '\n\n[Source truncated for length — summarize from the above only]'
+    : sourceData
+
   // ── Call 1: executive summary sections + title ────────────────────────────
-  const promptSections = window.spark.llmPrompt`You are an analyst summarizing customer stories for Microsoft's Copilot Growth team.
+  const promptSections = `You are an analyst summarizing customer stories for Microsoft's Copilot Growth team.
 
 CUSTOMER: ${submission.customer} | INDUSTRY: ${submission.industry} | TEAM: ${submission.owningTeam}
 
 SOURCE (use ONLY what is written here — do not invent any facts):
 ---
-${sourceData}
+${truncatedSourceData}
 ---
 
-RULES: Use only explicit source content. If a section has no source info, return exactly: "Not enough information"
+RULES: Use only explicit source content. Keep each field brief. If a section has no source info, return exactly: "Not enough information"
 
-Return JSON:
+Return JSON (keep values SHORT — 1-2 sentences max per field):
 {
-  "title": "A snappy 5-word marketing title that captures the story",
-  "customerOverview": "1 sentence: who the customer is and what they do",
-  "businessChallenge": "2-3 sentences on the specific problem faced",
-  "microsoftSolution": "2-3 sentences on Microsoft products/services used",
-  "copilotAgents": "2-3 sentences on how Copilot or agents were used",
-  "impactOutcomes": "2-3 sentences on results or outcomes achieved",
-  "nextSteps": "1-2 sentences on future plans"
+  "title": "A snappy 5-word marketing title",
+  "customerOverview": "1 sentence: who the customer is",
+  "businessChallenge": "1-2 sentences on the key problem",
+  "microsoftSolution": "1-2 sentences on Microsoft products used",
+  "copilotAgents": "1-2 sentences on Copilot or agents used",
+  "impactOutcomes": "1-2 sentences on results achieved",
+  "nextSteps": "1 sentence on future plans"
 }`
 
   // ── Call 2: pitch content + tags ─────────────────────────────────────────
-  const promptPitches = window.spark.llmPrompt`You are a Microsoft Copilot Growth team analyst. Write pitch content based only on the facts below.
+  const promptPitches = `You are a Microsoft Copilot Growth team analyst. Write pitch content based only on the facts below.
 
 CUSTOMER: ${submission.customer} | INDUSTRY: ${submission.industry}
 
 SOURCE (use ONLY these facts — do not invent details):
 ---
-${sourceData}
+${truncatedSourceData}
 ---
 
-Return JSON:
+Return JSON (keep values SHORT to fit within token limits):
 {
-  "pitch30sec": "2-3 sentence elevator pitch, max 200 chars",
-  "pitch2min": "2-3 paragraph narrative for a presentation, max 600 chars",
-  "marketingSummary": "Exactly 2 punchy, catchy sentences for marketing materials. Lead with the outcome or wow-factor. No jargon, no buzzwords, human and compelling.",
-  "tags": ["4 to 7 lowercase keyword tags from the content"]
+  "pitch30sec": "2-3 sentence elevator pitch, max 180 chars",
+  "pitch2min": "2 short paragraphs max, under 500 chars total",
+  "marketingSummary": "2 punchy sentences, outcome-first, no jargon",
+  "tags": ["4 to 6 lowercase keyword tags"]
 }`
 
   let data1: Record<string, unknown> = {}
   let data2: Record<string, unknown> = {}
 
   try {
-    const r1 = await window.spark.llm(promptSections, 'gpt-4o', true)
+    const r1 = await callLLM(promptSections, 'gpt-4o', true)
     data1 = safeJSON(r1)
   } catch (e) {
     console.error('[generateApprovalContent] sections call failed:', e)
@@ -161,7 +173,7 @@ Return JSON:
   }
 
   try {
-    const r2 = await window.spark.llm(promptPitches, 'gpt-4o', true)
+    const r2 = await callLLM(promptPitches, 'gpt-4o', true)
     data2 = safeJSON(r2)
   } catch (e) {
     console.error('[generateApprovalContent] pitches call failed:', e)

@@ -32,3 +32,6 @@ pids
 .devcontainer/
 
 .spark-workbench-id
+
+# Local KV store (dev data, not committed)
+.kv-store/

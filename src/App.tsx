@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useKV } from '@/hooks/use-kv'
+import { sparkKV } from '@/lib/spark-compat'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -73,7 +74,7 @@ function App() {
     if (!isSeeded) {
       seedStoryIfNeeded().then(async () => {
         await addNetworkRailStory()
-        const stories = await window.spark.kv.get<Story[]>('customer-stories') || []
+        const stories = await sparkKV.get<Story[]>('customer-stories') || []
         const updatedStories = stories.map(story => {
           if (
             story.submission.customer === 'Network Rail' &&
@@ -88,7 +89,7 @@ function App() {
           }
           return story
         })
-        await window.spark.kv.set('customer-stories', updatedStories)
+        await sparkKV.set('customer-stories', updatedStories)
         setStories(updatedStories)
         setIsSeeded(true)
       })

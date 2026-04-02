@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Story } from '@/lib/types'
+import { callLLM } from '@/lib/spark-compat'
 import { Copy, Check, ArrowCounterClockwise, PaperPlaneTilt, Info, Robot, User } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -59,7 +60,7 @@ export function InteractiveDemoDialog({ story, open, onOpenChange }: Interactive
 
     await new Promise(resolve => setTimeout(resolve, 800))
 
-    const introPrompt = window.spark.llmPrompt`You are a Copilot solution consultant. Generate a brief, conversational introduction (2-3 sentences) to the following customer scenario. Be warm, professional, and set the stage for a discovery conversation.
+    const introPrompt = `You are a Copilot solution consultant. Generate a brief, conversational introduction (2-3 sentences) to the following customer scenario. Be warm, professional, and set the stage for a discovery conversation.
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
@@ -70,7 +71,7 @@ Story context:
 
 Do not use marketing language. Sound like a real consultant having a conversation.`
 
-    const introMessage = await window.spark.llm(introPrompt)
+    const introMessage = await callLLM(introPrompt)
     
     addMessage('copilot', introMessage)
     setIsThinking(false)
@@ -86,7 +87,7 @@ Do not use marketing language. Sound like a real consultant having a conversatio
     setIsThinking(true)
     await new Promise(resolve => setTimeout(resolve, 500))
 
-    const questionPrompt = window.spark.llmPrompt`You are a Copilot solution consultant conducting discovery. Based on the following context, generate ONE short, specific discovery question (1 sentence).
+    const questionPrompt = `You are a Copilot solution consultant conducting discovery. Based on the following context, generate ONE short, specific discovery question (1 sentence).
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
@@ -98,7 +99,7 @@ Previous responses: ${responses.join('; ') || 'none yet'}
 
 Ask about their current environment, scale, processes, or pain points. Be specific and conversational. Do not ask yes/no questions.`
 
-    const question = await window.spark.llm(questionPrompt)
+    const question = await callLLM(questionPrompt)
     
     addMessage('copilot', question)
     setIsThinking(false)
@@ -135,7 +136,7 @@ Ask about their current environment, scale, processes, or pain points. Be specif
     setIsThinking(true)
     await new Promise(resolve => setTimeout(resolve, 1000))
 
-    const walkthroughPrompt = window.spark.llmPrompt`You are a Copilot solution consultant. Based on the user's responses, explain how the solution would work step-by-step. Use 3-4 short paragraphs.
+    const walkthroughPrompt = `You are a Copilot solution consultant. Based on the user's responses, explain how the solution would work step-by-step. Use 3-4 short paragraphs.
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
@@ -149,7 +150,7 @@ ${responses.join('\n')}
 
 Adapt the explanation to their specific context. Be concrete and consultative. Focus on HOW it works, not WHY they should buy. Use clear, simple language.`
 
-    const walkthrough = await window.spark.llm(walkthroughPrompt)
+    const walkthrough = await callLLM(walkthroughPrompt)
     
     addMessage('copilot', walkthrough)
     setIsThinking(false)
@@ -165,7 +166,7 @@ Adapt the explanation to their specific context. Be concrete and consultative. F
     setIsThinking(true)
     await new Promise(resolve => setTimeout(resolve, 1000))
 
-    const summaryPrompt = window.spark.llmPrompt`You are a Copilot solution consultant. Generate a concise executive summary (3-4 sentences) for a business leader.
+    const summaryPrompt = `You are a Copilot solution consultant. Generate a concise executive summary (3-4 sentences) for a business leader.
 
 Story context:
 - Industry: ${story.submission.industry || 'their industry'}
@@ -180,7 +181,7 @@ ${responses.join('\n')}
 
 Focus on business value and impact. Use ranges and benchmarks only - do NOT claim exact ROI. Frame for a business leader. Be professional and concise.`
 
-    const summary = await window.spark.llm(summaryPrompt)
+    const summary = await callLLM(summaryPrompt)
     
     setExecutiveSummary(summary)
     addMessage('copilot', summary)

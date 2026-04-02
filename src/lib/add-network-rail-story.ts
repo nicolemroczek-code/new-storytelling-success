@@ -1,8 +1,9 @@
 import { Story } from './types'
 import { generateStoryContent } from './story-utils'
+import { sparkKV } from './spark-compat'
 
 export async function addNetworkRailStory() {
-  const existingStories = await window.spark.kv.get<Story[]>('customer-stories') || []
+  const existingStories = await sparkKV.get<Story[]>('customer-stories') || []
   
   const alreadyExists = existingStories.some(story => 
     story.submission.customer === 'Network Rail' && 
@@ -40,7 +41,7 @@ export async function addNetworkRailStory() {
 
   const updatedStories = [networkRailStory, ...existingStories]
   
-  await window.spark.kv.set('customer-stories', updatedStories)
+  await sparkKV.set('customer-stories', updatedStories)
   
   return networkRailStory
 }
